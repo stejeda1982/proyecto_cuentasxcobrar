@@ -35,7 +35,7 @@ class Auditoria extends Model
 
     public const UPDATED_AT = null;
 
-    protected $table = 'seguridad_auditoria';
+    protected $table = 'seguridad.auditoria';
 
     protected $fillable = [
         'usuario_id', 'usuario_texto', 'evento', 'auditable_type',

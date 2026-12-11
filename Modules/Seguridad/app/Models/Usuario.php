@@ -35,8 +35,9 @@ use SharedKernel\Enums\Rol as RolEnum;
 class Usuario extends Authenticatable
 {
     use Notifiable;
+use \Spatie\Activitylog\Models\Concerns\LogsActivity;
 
-    protected $table = 'seguridad_usuarios';
+    protected $table = 'seguridad.usuarios';
 
     protected $fillable = [
         'usuario', 'nombre', 'correo', 'password_hash', 'origen',

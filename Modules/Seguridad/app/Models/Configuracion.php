@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Configuracion extends Model
 {
-    protected $table = 'seguridad_configuracion';
+    protected $table = 'seguridad.configuracion';
 
     protected $fillable = ['clave', 'valor', 'tipo', 'descripcion', 'actualizado_por'];
 

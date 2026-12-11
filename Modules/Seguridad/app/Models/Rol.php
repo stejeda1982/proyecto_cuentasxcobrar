@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Rol extends Model
 {
-    protected $table = 'seguridad_roles';
+    protected $table = 'seguridad.roles';
 
     protected $fillable = ['slug', 'nombre', 'descripcion'];
 
