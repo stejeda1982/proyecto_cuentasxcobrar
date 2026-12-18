@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /*
  * T1.x — Tabla de tokens API de Sanctum.
  *
- * Las rutas API v1 (Modules/*/routes/api.php) usan el middleware
+ * Las rutas API v1 (los routes/api.php de cada módulo) usan el middleware
  * auth:sanctum. Sin esta tabla, la emisión (createToken) y la
  * validación de Bearer tokens fallan con "relation does not exist".
  *

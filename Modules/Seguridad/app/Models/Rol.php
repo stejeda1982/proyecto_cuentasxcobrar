@@ -6,6 +6,7 @@ namespace Modules\Seguridad\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use SharedKernel\Database\UsaTablaPortatil;
 
 /**
  * @property int $id
@@ -15,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Rol extends Model
 {
-    protected $table = 'seguridad.roles';
+    use UsaTablaPortatil;
+
+    /** Tabla calificada en PG (seguridad.roles); en SQLite se aplana. */
+    protected string $tablaCalificada = 'seguridad.roles';
 
     protected $fillable = ['slug', 'nombre', 'descripcion'];
 

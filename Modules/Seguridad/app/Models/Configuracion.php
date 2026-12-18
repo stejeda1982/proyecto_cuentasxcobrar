@@ -6,6 +6,7 @@ namespace Modules\Seguridad\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use SharedKernel\Database\UsaTablaPortatil;
 
 /**
  * Parámetro de configuración del sistema (T0.2).
@@ -23,7 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Configuracion extends Model
 {
-    protected $table = 'seguridad.configuracion';
+    use UsaTablaPortatil;
+
+    /** Tabla calificada en PG (seguridad.configuracion); en SQLite se aplana. */
+    protected string $tablaCalificada = 'seguridad.configuracion';
 
     protected $fillable = ['clave', 'valor', 'tipo', 'descripcion', 'actualizado_por'];
 

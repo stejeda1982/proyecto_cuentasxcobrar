@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Cobranza;
 use Modules\Cartera\Models\PromesaPago;
 use Modules\Seguridad\Models\Usuario;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Servicio de KPIs ejecutivos (Fase 5).
@@ -48,7 +47,7 @@ class KpiService
 
         // Clientes con riesgo alto
         $clientesRiesgoAlto = Cliente::where('activo', true)
-            ->whereHas('cobranzas', fn($q) => $q
+            ->whereHas('cobranzas', fn ($q) => $q
                 ->where('estado', '!=', 'pagado')
                 ->where('fecha_vencimiento', '<', now())
             )->count();
@@ -73,7 +72,7 @@ class KpiService
             ->count();
 
         $evolucionCobranzas = $cobranzasMesAnterior > 0
-            ? round((( $cobranzasMes - $cobranzasMesAnterior) / $cobranzasMesAnterior) * 100, 1)
+            ? round((($cobranzasMes - $cobranzasMesAnterior) / $cobranzasMesAnterior) * 100, 1)
             : ($cobranzasMes > 0 ? 100.0 : 0.0);
 
         return [
@@ -142,6 +141,7 @@ class KpiService
 
         // Calcular porcentajes
         $totalClientes = $clientes->count();
+        $totalCartera = array_sum($montoPorRango);
 
         $resultado = [];
         foreach ($conteo as $rango => $cantidad) {
@@ -164,7 +164,9 @@ class KpiService
     public function reporteRendimientoEjecutivo(): array
     {
         // Obtener usuarios con rol de cobranza o supervisor
-        $usuarios = Usuario::whereIn('rol', ['supervisor', 'especialista', 'adm_cartera'])->get();
+        // (la tabla usuarios no tiene columna 'rol': usa rol_id con FK a
+        // seguridad.roles, cuyo slug identifica el rol)
+        $usuarios = Usuario::whereHas('rol', fn ($q) => $q->whereIn('slug', ['supervisor', 'especialista', 'adm_cartera']))->get();
 
         $reporte = [];
 
@@ -174,7 +176,7 @@ class KpiService
                 ->where('estado', '!=', 'pagado')
                 ->get();
 
-            $totalMonto = $cobranzas->sum(fn($c) => $c->monto) ?? 0;
+            $totalMonto = $cobranzas->sum(fn ($c) => $c->monto) ?? 0;
             $cobranzasPagadas = $cobranzas->where('estado', 'pagado')->count();
             $cobranzasVencidas = $cobranzas->where('fecha_vencimiento', '<', now())->where('estado', '!=', 'pagado')->count();
 
@@ -193,7 +195,7 @@ class KpiService
         }
 
         // Ordenar por monto total (descendente)
-        uasort($reporte, fn($a, $b) => $b['monto_total'] <=> $a['monto_total']);
+        uasort($reporte, fn ($a, $b) => $b['monto_total'] <=> $a['monto_total']);
 
         return [
             'usuarios' => $reporte,

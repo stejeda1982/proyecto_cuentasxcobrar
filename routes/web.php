@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\KpiService;
 use Illuminate\Support\Facades\Route;
 use Modules\Seguridad\Http\Controllers\LoginController;
 use Modules\Seguridad\Http\Controllers\PanelController;
@@ -20,6 +21,7 @@ Route::get('/', function () {
     if (auth()->check()) {
         return redirect()->route('panel');
     }
+
     // Si no está autenticado, ir al login
     return redirect()->route('login');
 })->name('home');
@@ -49,7 +51,8 @@ Route::middleware('auth')->group(function () {
 
     // === RUTAS FASE 2: Cartera y Envejecimiento ===
     Route::get('/cartera', function () {
-        $kpi = new \App\Services\KpiService();
+        $kpi = new KpiService;
+
         return view('reportes.dashboard-executivo', [
             'kpis' => $kpi->obtenerKpisPrincipales(),
             'distribucion_rangos' => $kpi->distribucionRangosEnvejecimiento(),
@@ -70,7 +73,8 @@ Route::middleware('auth')->group(function () {
 
     // === RUTAS FASE 5: Reportes y KPIs Ejecutivos ===
     Route::get('/kpis', function () {
-        $kpi = new \App\Services\KpiService();
+        $kpi = new KpiService;
+
         return view('reportes.kpi-dashboard', [
             'kpis' => $kpi->obtenerKpisPrincipales(),
             'distribucion_rangos' => $kpi->distribucionRangosEnvejecimiento(),

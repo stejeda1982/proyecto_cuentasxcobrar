@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use SharedKernel\Database\UsaTablaPortatil;
 
 /**
  * Registro de auditoría (T0.5 — RNF-SEG-03).
@@ -31,11 +32,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class Auditoria extends Model
 {
+    use UsaTablaPortatil;
+
     public const CREATED_AT = 'creado_en';
 
     public const UPDATED_AT = null;
 
-    protected $table = 'seguridad.auditoria';
+    /** Tabla calificada en PG (seguridad.auditoria); en SQLite se aplana. */
+    protected string $tablaCalificada = 'seguridad.auditoria';
 
     protected $fillable = [
         'usuario_id', 'usuario_texto', 'evento', 'auditable_type',

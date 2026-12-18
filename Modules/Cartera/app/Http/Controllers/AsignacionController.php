@@ -39,11 +39,13 @@ class AsignacionController extends Controller
         $clientes = Cliente::where('activo', true)->get();
 
         // Obtener todos los usuarios con roles de cobranza/supervisor
-        $ejecutivos = SeguridadUsuario::whereIn('rol', [
+        // (la tabla usuarios no tiene columna 'rol': usa rol_id con FK a
+        // seguridad.roles, cuyo slug identifica el rol)
+        $ejecutivos = SeguridadUsuario::whereHas('rol', fn ($q) => $q->whereIn('slug', [
             'supervisor',
             'especialista',
             'adm_cartera',
-        ])->get();
+        ]))->get();
 
         if ($ejecutivos->isEmpty()) {
             return response()->json([
@@ -120,11 +122,11 @@ class AsignacionController extends Controller
     public function reporteDistribucion(Request $request): JsonResponse
     {
         // Obtener ejecutivos con roles de gestión de cartera
-        $ejecutivos = SeguridadUsuario::whereIn('rol', [
+        $ejecutivos = SeguridadUsuario::whereHas('rol', fn ($q) => $q->whereIn('slug', [
             'supervisor',
             'especialista',
             'adm_cartera',
-        ])->get();
+        ]))->get();
 
         $reporte = $this->balanceadorCarga->reporteDistribucion($ejecutivos);
 

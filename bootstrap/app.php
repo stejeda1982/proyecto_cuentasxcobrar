@@ -1,11 +1,11 @@
 <?php
 
+use App\Http\Middleware\SeguridadHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Modules\Seguridad\Http\Middleware\AsignarRequestId;
-use App\Http\Middleware\SeguridadHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

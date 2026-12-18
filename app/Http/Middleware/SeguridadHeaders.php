@@ -26,10 +26,6 @@ class SeguridadHeaders
 {
     /**
      * Manejar la petición y agregar headers de seguridad.
-     *
-     * @param Request $request
-     * @param Closure $next
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -99,9 +95,6 @@ class SeguridadHeaders
 
     /**
      * Normalizar un valor de header removendo saltos de línea no deseados.
-     *
-     * @param string $value
-     * @return string
      */
     private function normalizarHeader(string $value): string
     {

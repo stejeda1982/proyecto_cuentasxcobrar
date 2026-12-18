@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -31,6 +32,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // PostgreSQL agrupa el módulo en el esquema seguridad; SQLite
+        // no soporta esquemas y usa nombres planos (seguridad_usuarios).
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE SCHEMA IF NOT EXISTS seguridad');
+        }
+
         // La tabla users por defecto de Laravel no se usa: el dominio
         // de identidad vive en el módulo Seguridad.
         Schema::dropIfExists('users');
