@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Integracion\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Modules\Integracion\Jobs\ProcesarCargaJob;
 use Modules\Integracion\Models\LoteCarga;
 use Modules\Integracion\Models\RegistroIntegracion;
 use Modules\Integracion\Services\ServicioCargaERP;
-use Modules\Integracion\Jobs\ProcesarCargaJob;
-use Modules\Integracion\Events\CargaCompletada;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Controlador API para operaciones de Integración ERP (T1.1-T1.15).
@@ -42,11 +41,8 @@ class IntegracionController extends Controller
      *   "datos": [...],  // array de registros
      *   "tipo_registro": "cliente" | "factura" | "pago"
      * }
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function iniciarCarga(Request $request): \Illuminate\Http\JsonResponse
+    public function iniciarCarga(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:255'],
@@ -81,11 +77,8 @@ class IntegracionController extends Controller
 
     /**
      * Listar todas las cargas con paginación (GET /api/v1/integracion/cargas).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function listarCargas(Request $request): \Illuminate\Http\JsonResponse
+    public function listarCargas(Request $request): JsonResponse
     {
         $query = LoteCarga::query();
 
@@ -123,11 +116,8 @@ class IntegracionController extends Controller
 
     /**
      * Obtener estado detallado de un lote (GET /api/v1/integracion/cargas/{id}).
-     *
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function estadoLote(int $id): \Illuminate\Http\JsonResponse
+    public function estadoLote(int $id): JsonResponse
     {
         $lote = LoteCarga::findOrFail($id);
 
@@ -136,10 +126,9 @@ class IntegracionController extends Controller
         // Contar registros por estado
         $registrosPorEstado = RegistroIntegracion::where('lote_carga_id', $lote->id)
             ->select('estado')
-            ->withCount('as')
             ->get()
             ->groupBy('estado')
-            ->map(fn($count) => $count->count());
+            ->map(fn ($count) => $count->count());
 
         return response()->json([
             'success' => true,
@@ -167,18 +156,15 @@ class IntegracionController extends Controller
 
     /**
      * Reintentar un lote fallido (POST /api/v1/integracion/cargas/{id}/reintentar).
-     *
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function reintentarLote(int $id): \Illuminate\Http\JsonResponse
+    public function reintentarLote(int $id): JsonResponse
     {
         $lote = LoteCarga::findOrFail($id);
 
         if ($lote->estado !== 'failed') {
             return response()->json([
                 'success' => false,
-                'message' => 'Este lote no está en estado de fallo. Estado actual: ' . $lote->estado,
+                'message' => 'Este lote no está en estado de fallo. Estado actual: '.$lote->estado,
             ], 422);
         }
 
@@ -217,18 +203,15 @@ class IntegracionController extends Controller
                     'nombre' => $lote->nombre,
                     'estado' => $lote->estado,
                 ],
-                'mensaje' => 'Reintento programado para lote. Se reintentarán ' . $registrosConError->count() . ' registros con error.',
+                'mensaje' => 'Reintento programado para lote. Se reintentarán '.$registrosConError->count().' registros con error.',
             ],
         ], 202);
     }
 
     /**
      * Listar registros de integración con filtros (GET /api/v1/integracion/registros).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function listarRegistros(Request $request): \Illuminate\Http\JsonResponse
+    public function listarRegistros(Request $request): JsonResponse
     {
         $query = RegistroIntegracion::query();
 
@@ -246,7 +229,7 @@ class IntegracionController extends Controller
         }
 
         if ($request->has('clave_erp')) {
-            $query->where('clave_erp', 'like', '%' . $request->input('clave_erp') . '%');
+            $query->where('clave_erp', 'like', '%'.$request->input('clave_erp').'%');
         }
 
         $registros = $query->latest('created_at')->paginate(20);
@@ -277,11 +260,8 @@ class IntegracionController extends Controller
 
     /**
      * Obtener estadísticas resumidas de integración (GET /api/v1/integracion/estadisticas).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function estadisticas(Request $request): \Illuminate\Http\JsonResponse
+    public function estadisticas(Request $request): JsonResponse
     {
         $fechaDesde = $request->input('fecha_desde');
         $fechaHasta = $request->input('fecha_hasta');
@@ -316,7 +296,7 @@ class IntegracionController extends Controller
                     'total_errores' => $totalErrores,
                     'tasa_exito' => $totalRegistros > 0 ? round(($totalExitosos / $totalRegistros) * 100, 2) : 0,
                 ],
-                'distribucion_estados' => $estados->map(fn($c) => round(($c / $cargas->count()) * 100, 1)),
+                'distribucion_estados' => $estados->map(fn ($c) => round(($c / $cargas->count()) * 100, 1)),
                 'periodo' => [
                     'desde' => $fechaDesde,
                     'hasta' => $fechaHasta,
@@ -327,9 +307,6 @@ class IntegracionController extends Controller
 
     /**
      * Describir el progreso en texto legible.
-     *
-     * @param float $porcentaje
-     * @return string
      */
     protected function describirProgreso(float $porcentaje): string
     {
@@ -344,10 +321,6 @@ class IntegracionController extends Controller
 
     /**
      * Mensaje de estado legible.
-     *
-     * @param string $estado
-     * @param float $porcentaje
-     * @return string
      */
     protected function mensajeEstado(string $estado, float $porcentaje): string
     {

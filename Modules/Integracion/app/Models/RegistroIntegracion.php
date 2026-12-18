@@ -12,6 +12,7 @@ class RegistroIntegracion extends Model
     protected $table = 'integracion_registros';
 
     protected $fillable = [
+        'lote_carga_id',
         'clave_erp',
         'tipo_registro',
         'datos_originales',
@@ -35,8 +36,8 @@ class RegistroIntegracion extends Model
 
     public function fallo(): ?FalloIntegracion
     {
-        return $this->morphOne(FalloIntegracion::class, 'entidad_relacionada')
-            ->where('categoria', 'externo')
+        return FalloIntegracion::where('entidad_id', $this->id)
+            ->where('entidad_tipo', 'registro_integracion')
             ->latest('created_at')
             ->first();
     }

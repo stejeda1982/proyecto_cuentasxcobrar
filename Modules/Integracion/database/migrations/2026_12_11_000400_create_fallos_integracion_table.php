@@ -6,12 +6,14 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('integracion_fallos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('registro_integracion_id')->constrained('integracion_registros')->onDelete('cascade');
+            $table->unsignedBigInteger('entidad_id')->nullable(); // ID de la entidad fallida
+            $table->string('entidad_tipo')->nullable(); // 'lote_carga' o 'registro_integracion'
             $table->string('categoria'); // e.g., 'validacion', 'transformacion', 'bd', 'externo'
             $table->string('codigo_error');
             $table->text('mensaje_error');
@@ -20,7 +22,7 @@ return new class extends Migration {
             $table->timestamp('ultimo_intento')->nullable();
             $table->timestamps();
 
-            $table->index(['registro_integracion_id', 'categoria']);
+            $table->index(['entidad_tipo', 'entidad_id', 'categoria']);
         });
     }
 

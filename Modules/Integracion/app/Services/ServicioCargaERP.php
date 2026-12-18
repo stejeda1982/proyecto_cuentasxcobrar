@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Integracion\Services;
 
-use Modules\Integracion\Models\LoteCarga;
-use Modules\Integracion\Models\RegistroIntegracion;
-use Modules\Integracion\Models\FallocIntegracion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Integracion\Models\FalloIntegracion;
+use Modules\Integracion\Models\LoteCarga;
+use Modules\Integracion\Models\RegistroIntegracion;
 use Throwable;
 
 /**
@@ -26,12 +26,11 @@ class ServicioCargaERP
     /**
      * Iniciar una nueva carga de datos desde el ERP.
      *
-     * @param string $nombre Nombre descriptivo de la carga
-     * @param string $fuente_erp Nombre de la fuente ERP (e.g., 'sap', 'contabilidad')
-     * @param array $datosRaw Datos crudos del ERP (JSON/array)
-     * @param string $tipoRegistro Tipo de registro a procesar (e.g., 'cliente', 'factura')
-     * @param int $loteTamaño Número de registros por lote (para procesamiento memoria-efficient)
-     * @return LoteCarga
+     * @param  string  $nombre  Nombre descriptivo de la carga
+     * @param  string  $fuente_erp  Nombre de la fuente ERP (e.g., 'sap', 'contabilidad')
+     * @param  array  $datosRaw  Datos crudos del ERP (JSON/array)
+     * @param  string  $tipoRegistro  Tipo de registro a procesar (e.g., 'cliente', 'factura')
+     * @param  int  $loteTamaño  Número de registros por lote (para procesamiento memoria-efficient)
      */
     public function iniciarCarga(string $nombre, string $fuente_erp, array $datosRaw, string $tipoRegistro = 'cliente', int $loteTamaño = 100): LoteCarga
     {
@@ -56,18 +55,18 @@ class ServicioCargaERP
     /**
      * Procesar un lote completado (called by queue job).
      *
-     * @param LoteCarga $lote
      * @return array ['procesados' => int, 'exitosos' => int, 'con_error' => int]
      */
-    public function procesarLote(LoteCarga $lote): array
+    public function procesarLote(LoteCarga $lote, int $limite = 100): array
     {
         $registros = RegistroIntegracion::where('lote_carga_id', $lote->id)
             ->where('estado', 'pendiente')
-            ->limit($loteTamaño ?? 100)
+            ->limit($limite)
             ->get();
 
         if ($registros->isEmpty()) {
             $lote->update(['estado' => 'completed']);
+
             return ['procesados' => 0, 'exitosos' => 0, 'con_error' => 0];
         }
 
@@ -116,7 +115,6 @@ class ServicioCargaERP
     /**
      * Procesar un registro individual.
      *
-     * @param RegistroIntegracion $registro
      * @return array ['exitoso' => bool, 'mensaje' => string|null]
      */
     private function procesarRegistro(RegistroIntegracion $registro): array
@@ -147,7 +145,6 @@ class ServicioCargaERP
     /**
      * Validar datos originales contra schema.
      *
-     * @param array $datos
      * @return array ['valido' => bool, 'mensaje' => string|null]
      */
     private function validarDatos(array $datos): array
@@ -192,9 +189,6 @@ class ServicioCargaERP
 
     /**
      * Obtener reglas de negocio para un tipo de registro.
-     *
-     * @param string $tipoRegistro
-     * @return array
      */
     private function obtenerReglasNegocio(string $tipoRegistro): array
     {
@@ -215,10 +209,6 @@ class ServicioCargaERP
 
     /**
      * Validar reglas de negocio contra datos transformados.
-     *
-     * @param array $datos
-     * @param array $reglas
-     * @return bool
      */
     private function validarReglasNegocio(array $datos, array $reglas): bool
     {
@@ -231,6 +221,7 @@ class ServicioCargaERP
                 if (! isset($reglaArray[0]) || $reglaArray[0] !== 'nullable') {
                     return false;
                 }
+
                 continue;
             }
 
@@ -240,7 +231,7 @@ class ServicioCargaERP
                 if ($regla === 'required' && empty($datos[$campo])) {
                     return false;
                 }
-                if (preg_match('/^size:\d+$/', $regla) && strlen($datos[$campo]) !== (int)preg_replace('/^size:/', '', $regla)) {
+                if (preg_match('/^size:\d+$/', $regla) && strlen($datos[$campo]) !== (int) preg_replace('/^size:/', '', $regla)) {
                     return false;
                 }
                 if (preg_match('/^numeric$/', $regla) && ! is_numeric($datos[$campo])) {
@@ -257,15 +248,10 @@ class ServicioCargaERP
 
     /**
      * Crear entradas en la cola de procesamiento para cada lote de datos.
-     *
-     * @param LoteCarga $lote
-     * @param array $datosRaw
-     * @param string $tipoRegistro
-     * @return void
      */
     private function crearColaProcesamiento(LoteCarga $lote, array $datosRaw, string $tipoRegistro): void
     {
-        $lote->registros->each(fn($r) => $r->delete()); // Limpiar registros viejos si reaprovechamos lote
+        $lote->registros->each(fn ($r) => $r->delete()); // Limpiar registros viejos si reaprovechamos lote
 
         $lote->registros()->saveMany(
             array_map(function ($datos, $indice) use ($tipoRegistro) {
@@ -281,16 +267,11 @@ class ServicioCargaERP
 
     /**
      * Registrar un fallo en la tabla de errores.
-     *
-     * @param RegistroIntegracion $registro
-     * @param string $categoria
-     * @param string $mensaje
-     * @return FalloIntegracion
      */
     private function registrarFallo(RegistroIntegracion $registro, string $categoria, string $mensaje): FalloIntegracion
     {
         return FalloIntegracion::create([
-            'entidad_id' => $registro->lote_carga_id ?? $registro->id,
+            'entidad_id' => $registro->id,
             'entidad_tipo' => 'registro_integracion',
             'categoria' => $categoria,
             'codigo_error' => $this->generarCodigoError($categoria),
@@ -301,9 +282,6 @@ class ServicioCargaERP
 
     /**
      * Generar código de error estandarizado.
-     *
-     * @param string $categoria
-     * @return string
      */
     private function generarCodigoError(string $categoria): string
     {
@@ -320,9 +298,6 @@ class ServicioCargaERP
 
     /**
      * Actualizar el estado del lote basado en sus registros.
-     *
-     * @param LoteCarga $lote
-     * @return void
      */
     private function actualizarEstadoLote(LoteCarga $lote): void
     {

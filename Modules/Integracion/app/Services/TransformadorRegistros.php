@@ -16,8 +16,8 @@ class TransformadorRegistros
     /**
      * Transformar datos según el tipo de registro.
      *
-     * @param string $tipoRegistro 'cliente', 'factura', 'pago', etc.
-     * @param array $datosOriginales Datos crudos del ERP
+     * @param  string  $tipoRegistro  'cliente', 'factura', 'pago', etc.
+     * @param  array  $datosOriginales  Datos crudos del ERP
      * @return array Datos transformados listos para persistir
      */
     public static function transformar(string $tipoRegistro, array $datosOriginales): array
@@ -32,9 +32,6 @@ class TransformadorRegistros
 
     /**
      * Transformar datos de cliente.
-     *
-     * @param array $datos
-     * @return array
      */
     protected static function transformarCliente(array $datos): array
     {
@@ -57,9 +54,6 @@ class TransformadorRegistros
 
     /**
      * Transformar datos de factura.
-     *
-     * @param array $datos
-     * @return array
      */
     protected static function transformarFactura(array $datos): array
     {
@@ -83,9 +77,6 @@ class TransformadorRegistros
 
     /**
      * Transformar datos de pago.
-     *
-     * @param array $datos
-     * @return array
      */
     protected static function transformarPago(array $datos): array
     {
@@ -105,9 +96,6 @@ class TransformadorRegistros
 
     /**
      * Transformación básica (fallback).
-     *
-     * @param array $datos
-     * @return array
      */
     protected static function transformarBasico(array $datos): array
     {
@@ -117,14 +105,12 @@ class TransformadorRegistros
             $claveNormalizada = strtolower(preg_replace('/\s+/', '_', $clave));
             $resultado[$claveNormalizada] = $valor;
         }
+
         return $resultado;
     }
 
     /**
      * Normalizar RFC a formato mayúsculas estandar.
-     *
-     * @param string $rfc
-     * @return string
      */
     protected static function normalizarRFC(string $rfc): string
     {
