@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Cartera\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Modules\Cartera\Models\AccionCobranza;
 use Modules\Cartera\Models\Cliente;
 
@@ -88,7 +89,7 @@ class MotorCobranza
             'fecha_programada' => $fechaProgramada,
             'estado' => 'pendiente',
             'descripcion' => $descripcion,
-            'usuario_id' => auth()->id() ?? 1, // Simplificación: usuario actual o admin
+            'usuario_id' => Auth::id() ?? 1, // Simplificación: usuario actual o admin
         ]);
     }
 
@@ -119,13 +120,13 @@ class MotorCobranza
         $criticas = 0;
 
         foreach ($clientes as $cliente) {
-            $acciones = $cliente->accionesCobranza();
+            $acciones = $cliente->accionesCobranza()->get();
 
             foreach ($acciones as $accion) {
                 $totalAcciones++;
-                $porEstado[$accion->estado]++;
+                $porEstado[$accion->estado] = ($porEstado[$accion->estado] ?? 0) + 1;
 
-                $porTipo[$accion->tipo_accion]++;
+                $porTipo[$accion->tipo_accion] = ($porTipo[$accion->tipo_accion] ?? 0) + 1;
 
                 if ($accion->getPrioridad() === 'critica') {
                     $criticas++;

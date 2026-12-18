@@ -35,7 +35,7 @@ return new class extends Migration
             $table->string('referencia')->nullable();
             $table->text('descripcion')->nullable();
             $table->string('estado');              // 'pendiente', 'parcial', 'pagado', 'escrito'
-            $table->foreignId('usuario_id')->constrained(nombreTablaCartera('seguridad', 'usuarios'))->nullable()->onDelete('set null');
+            $table->foreignId('usuario_id')->nullable()->constrained(nombreTablaCartera('seguridad', 'usuarios'))->onDelete('set null');
 
             $table->timestamps();
 

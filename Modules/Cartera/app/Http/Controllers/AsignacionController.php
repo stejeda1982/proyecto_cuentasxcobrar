@@ -7,6 +7,7 @@ namespace Modules\Cartera\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use Modules\Cartera\Models\AsignacionCartera;
 use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Services\BalanceadorCarga;
@@ -65,7 +66,7 @@ class AsignacionController extends Controller
                         'cliente_nombre' => $a['cliente']->getNombreDisplay(),
                         'usuario_id' => $a['usuario']->id,
                         'usuario_nombre' => $a['usuario']->usuario,
-                        'rol' => $a['usuario']->rolEnum?->etiqueta() ?? $a['usuario']->rol,
+                        'rol' => $a['usuario']->rolEnum()?->etiqueta() ?? $a['usuario']->rol,
                         'peso_cartera' => $a['peso_cartera'],
                         'motivo' => 'distribucion_automatica',
                     ];
@@ -142,7 +143,7 @@ class AsignacionController extends Controller
     public function miCartera(): JsonResponse
     {
         // Obtener el usuario actual
-        $usuario = auth()->user();
+        $usuario = Auth::user();
 
         if (! $usuario instanceof SeguridadUsuario) {
             return response()->json([
@@ -177,7 +178,7 @@ class AsignacionController extends Controller
                 'usuario' => [
                     'id' => $usuario->id,
                     'nombre' => $usuario->usuario,
-                    'rol' => $usuario->rolEnum?->etiqueta() ?? $usuario->rol,
+                    'rol' => $usuario->rolEnum()?->etiqueta() ?? $usuario->rol,
                 ],
                 'asignaciones' => $asignaciones->map(fn ($a) => [
                     'id' => $a->id,
@@ -187,11 +188,11 @@ class AsignacionController extends Controller
                     'tiempo_desde_asignacion' => $a->tiempoDesdeAsignacion(),
                     'motivo' => $a->motivo,
                     'carga_montos' => round(
-                        $asignacion->cliente->cobranzas()
+                        $a->cliente->cobranzas()
                             ->where('estado', '!=', 'pagado')
                             ->sum('monto') ?? 0, 2
                     ),
-                    'num_cobranzas' => $asignacion->cliente->cobranzas()
+                    'num_cobranzas' => $a->cliente->cobranzas()
                         ->where('estado', '!=', 'pagado')
                         ->count(),
                 ])->toArray(),

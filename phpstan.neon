@@ -1,10 +1,16 @@
 parameters:
     level: 4
     paths:
-        - app/SharedKernel
+        - app
         - Modules/Seguridad/app
         - Modules/Seguridad/database/migrations
         - Modules/Seguridad/database/seeders
+        - Modules/Cartera/app
+        - Modules/Cartera/database/migrations
+        - Modules/Cartera/database/seeders
+        - Modules/Integracion/app
+        - Modules/Integracion/database/migrations
+        - Modules/Integracion/database/seeders
     excludePaths:
         - Modules/*/app/Providers/RouteServiceProvider.php
         - Modules/*/app/Providers/EventServiceProvider.php

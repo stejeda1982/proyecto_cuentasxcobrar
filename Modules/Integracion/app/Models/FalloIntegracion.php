@@ -4,8 +4,25 @@ declare(strict_types=1);
 
 namespace Modules\Integracion\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Fallo de integración (Fase 1), asociado a un registro o lote por
+ * entidad_tipo + entidad_id, con categoría y contexto sin datos sensibles.
+ *
+ * @property int $id
+ * @property int|null $entidad_id
+ * @property string|null $entidad_tipo
+ * @property string $categoria
+ * @property string $codigo_error
+ * @property string $mensaje_error
+ * @property array $contexto
+ * @property int $reintentos
+ * @property CarbonInterface|null $ultimo_intento
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ */
 class FalloIntegracion extends Model
 {
     protected $table = 'integracion_fallos';

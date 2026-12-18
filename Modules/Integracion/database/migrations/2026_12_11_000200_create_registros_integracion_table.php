@@ -32,7 +32,7 @@ return new class extends Migration
             $table->json('datos_transformados')->nullable(); // datos transformados al modelo local (JSON)
             $table->string('estado')->default('pendiente'); // pendiente, procesado, error, duplicado
             $table->string('mensaje_error')->nullable();
-            $table->foreignId('usuario_id')->constrained(nombreTablaIntegracion('seguridad', 'usuarios'))->nullable()->onDelete('set null');
+            $table->foreignId('usuario_id')->nullable()->constrained(nombreTablaIntegracion('seguridad', 'usuarios'))->onDelete('set null');
             $table->timestamp('procesado_en')->nullable();
             $table->timestamps();
 

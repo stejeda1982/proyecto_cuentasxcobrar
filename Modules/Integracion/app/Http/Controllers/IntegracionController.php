@@ -189,8 +189,12 @@ class IntegracionController extends Controller
             ], 422);
         }
 
-        // Crear nueva cola con solo los registros con error
-        $this->servicio->crearColaProcesamiento($lote, $registrosConError->toArray(), 'cliente');
+        // Crear nueva cola con solo los registros con error (datos originales)
+        $this->servicio->crearColaProcesamiento(
+            $lote,
+            $registrosConError->map(fn ($registro) => $registro->datos_originales)->all(),
+            'cliente'
+        );
 
         // Dispatch job de procesamiento
         ProcesarCargaJob::dispatch($lote->id);
@@ -311,7 +315,7 @@ class IntegracionController extends Controller
     protected function describirProgreso(float $porcentaje): string
     {
         return match (true) {
-            $porcentaje === 0 => 'Sin procesar',
+            $porcentaje === 0.0 => 'Sin procesar',
             $porcentaje < 33 => 'Comienzo: menos de un tercio procesado',
             $porcentaje < 66 => 'Progreso medio: entre un tercio y dos tercios',
             $porcentaje < 100 => 'Avanzado: más del 66% procesado',
@@ -330,8 +334,8 @@ class IntegracionController extends Controller
             'completed' => 'Carga completada exitosamente',
             'failed' => 'Carga finalizada con errores',
             default => match ($porcentaje) {
-                0 => 'Sin iniciar',
-                100 => 'Finalizada',
+                0.0 => 'Sin iniciar',
+                100.0 => 'Finalizada',
                 default => 'En progreso',
             },
         };

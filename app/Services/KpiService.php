@@ -64,7 +64,7 @@ class KpiService
             ->count();
 
         // Evolución simple: comparar último mes vs mes anterior
-        $mesAnterior = now()->subMonth(2);
+        $mesAnterior = now()->subMonths(2);
         $cobranzasMesAnterior = DB::table('cartera_cobranzas')
             ->where('fecha_movimiento', '>=', $mesAnterior)
             ->where('fecha_movimiento', '<', $ultimoMes)
@@ -182,7 +182,7 @@ class KpiService
 
             $reporte[$usuario->id] = [
                 'usuario' => $usuario->usuario,
-                'rol' => $usuario->rolEnum?->etiqueta() ?? $usuario->rol,
+                'rol' => $usuario->rolEnum()?->etiqueta() ?? $usuario->rol,
                 'cobranzas_asignadas' => $cobranzas->count(),
                 'monto_total' => round($totalMonto, 2),
                 'cobranzas_pagadas' => $cobranzasPagadas,

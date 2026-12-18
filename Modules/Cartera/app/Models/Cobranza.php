@@ -4,9 +4,30 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Movimiento de cartera de un cliente (Fase 2): cobro, promesa, ajuste o
+ * escritura, con su estado y vencimiento.
+ *
+ * @property int $id
+ * @property int $cliente_id
+ * @property string $tipo_movimiento
+ * @property string $monto
+ * @property string $moneda
+ * @property CarbonInterface $fecha_vencimiento
+ * @property CarbonInterface $fecha_movimiento
+ * @property string|null $metodo_pago
+ * @property string|null $referencia
+ * @property string|null $descripcion
+ * @property string $estado
+ * @property int|null $usuario_id
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property-read Cliente $cliente
+ */
 class Cobranza extends Model
 {
     protected $table = 'cartera_cobranzas';
@@ -31,6 +52,7 @@ class Cobranza extends Model
         'fecha_movimiento' => 'datetime',
     ];
 
+    /** @return BelongsTo<Cliente, $this> */
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
@@ -55,7 +77,8 @@ class Cobranza extends Model
             return 'pagado';
         }
 
-        $diasVencimiento = now()->diffInDays($this->fecha_vencimiento, true);
+        // Días de atraso con signo: negativo si aún no vence (Carbon 3).
+        $diasVencimiento = $this->fecha_vencimiento->diffInDays(now());
 
         return match (true) {
             $diasVencimiento <= 0 => 'vigente',
@@ -81,9 +104,9 @@ class Cobranza extends Model
 
         if ($this->estado === 'parcial') {
             // Si es parcial, asume que ya se cobró la mitad
-            return $this->monto / 2;
+            return (float) $this->monto / 2;
         }
 
-        return $this->monto;
+        return (float) $this->monto;
     }
 }
