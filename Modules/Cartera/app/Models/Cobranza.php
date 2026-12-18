@@ -38,8 +38,6 @@ class Cobranza extends Model
 
     /**
      * Determinar si el movimiento está vencido.
-     *
-     * @return bool
      */
     public function estaVencida(): bool
     {
@@ -70,8 +68,6 @@ class Cobranza extends Model
     /**
      * Calcular el saldo pendiente después de este movimiento.
      * Considera pagos parciales.
-     *
-     * @return float
      */
     public function saldoPendiente(): float
     {

@@ -6,7 +6,6 @@ namespace Modules\Cartera\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cliente extends Model
 {
@@ -71,10 +70,11 @@ class Cliente extends Model
 
         if (empty($fechas)) {
             // Sin historial: usar fecha de creación como aproximación
-            return (now()->diffInDays($this->created_at, true));
+            return now()->diffInDays($this->created_at, true);
         }
 
         $ultimaFecha = collect($fechas)->max();
+
         return now()->diffInDays($ultimaFecha, true);
     }
 
@@ -98,8 +98,6 @@ class Cliente extends Model
 
     /**
      * Verificar si el cliente tiene saldos vencidos.
-     *
-     * @return bool
      */
     public function tieneVencidos(): bool
     {
@@ -111,9 +109,6 @@ class Cliente extends Model
 
     /**
      * Verificar si el cliente está dentro del límite de crédito.
-     *
-     * @param float $montoNuevo
-     * @return bool
      */
     public function dentroLimiteCredito(float $montoNuevo): bool
     {
@@ -128,19 +123,17 @@ class Cliente extends Model
 
     /**
      * Obtener nombre para display (prefiero RFC + nombre).
-     *
-     * @return string
      */
     public function getNombreDisplay(): string
     {
         $rfc = $this->rfc ?? '';
         $nombre = $this->nombre ?? '';
 
-        if (!empty($rfc) && !empty($nombre)) {
+        if (! empty($rfc) && ! empty($nombre)) {
             return "{$rfc} - {$nombre}";
         }
 
-        if (!empty($nombre)) {
+        if (! empty($nombre)) {
             return $nombre;
         }
 

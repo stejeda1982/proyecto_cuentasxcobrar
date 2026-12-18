@@ -6,6 +6,8 @@ namespace Modules\Cartera\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Modules\Seguridad\Models\Usuario;
 
 class AsignacionCartera extends Model
 {
@@ -29,18 +31,14 @@ class AsignacionCartera extends Model
 
     /**
      * Relación con el usuario (ejecutivo) asignado.
-     *
-     * @return BelongsTo
      */
     public function usuario(): BelongsTo
     {
-        return $this->belongsTo(\Modules\Seguridad\Models\Usuario::class, 'usuario_id');
+        return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
     /**
      * Relación con el cliente asignado.
-     *
-     * @return BelongsTo
      */
     public function cliente(): BelongsTo
     {
@@ -49,8 +47,6 @@ class AsignacionCartera extends Model
 
     /**
      * Determinar si la asignación está activa.
-     *
-     * @return bool
      */
     public function estaActiva(): bool
     {
@@ -59,8 +55,6 @@ class AsignacionCartera extends Model
 
     /**
      * Determinar si la asignación está finalizada.
-     *
-     * @return bool
      */
     public function estaFinalizada(): bool
     {
@@ -70,7 +64,7 @@ class AsignacionCartera extends Model
     /**
      * Obtener tiempo desde la asignación.
      *
-     * @return \Illuminate\Support\Carbon|\DateTimeInterface
+     * @return Carbon|\DateTimeInterface
      */
     public function tiempoDesdeAsignacion()
     {
@@ -79,14 +73,13 @@ class AsignacionCartera extends Model
 
     /**
      * Obtener tiempo desde la finalización (si aplica).
-     *
-     * @return string|null
      */
     public function tiempoDesdeFinalizacion(): ?string
     {
         if ($this->fecha_finalizacion) {
             return now()->diffForHumans($this->fecha_finalizacion);
         }
+
         return null;
     }
 }

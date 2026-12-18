@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Http\Controllers;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Modules\Cartera\Models\Cliente;
-use Modules\Cartera\Models\Cobranza;
 use Modules\Cartera\Models\PromesaPago;
 use Modules\Cartera\Services\CalculadorAging;
 use Modules\Cartera\Services\MotorVencimientos;
-use Modules\Seguridad\Models\Usuario;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Controlador API para operaciones de Cartera y Envejecimiento (Fase 2).
@@ -27,6 +26,7 @@ use Illuminate\Support\Facades\Auth;
 class CarteraController extends Controller
 {
     protected CalculadorAging $calculadorAging;
+
     protected MotorVencimientos $motorVencimientos;
 
     public function __construct(
@@ -39,14 +39,10 @@ class CarteraController extends Controller
 
     /**
      * Listar clientes con información de envejecimiento (GET /api/v1/cartera/clientes).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function listarClientes(Request $request): \Illuminate\Http\JsonResponse
+    public function listarClientes(Request $request): JsonResponse
     {
-        $query = Cliente::with(['cobranzas' => fn($q) =>
-            $q->where('estado', '!=', 'pagado')
+        $query = Cliente::with(['cobranzas' => fn ($q) => $q->where('estado', '!=', 'pagado'),
         ]);
 
         // Filtros opcionales
@@ -103,15 +99,13 @@ class CarteraController extends Controller
     /**
      * Obtener ficha completa de un cliente (GET /api/v1/cartera/clientes/{id}).
      *
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     * @throws ModelNotFoundException
      */
-    public function fichaCliente(int $id): \Illuminate\Http\JsonResponse
+    public function fichaCliente(int $id): JsonResponse
     {
         $cliente = Cliente::with([
-            'cobranzas' => fn($q) => $q->orderBy('fecha_movimiento', 'desc')->get(),
-            'promesasPago' => fn($q) => $q->where('estado', 'activa')->latest('fecha_promesa')->get(),
+            'cobranzas' => fn ($q) => $q->orderBy('fecha_movimiento', 'desc')->get(),
+            'promesasPago' => fn ($q) => $q->where('estado', 'activa')->latest('fecha_promesa')->get(),
         ])->findOrFail($id);
 
         $envejecimiento = CalculadorAging::calcularRango($cliente);
@@ -143,7 +137,7 @@ class CarteraController extends Controller
                 'ultimas_cobranzas' => $cliente->cobranzas()
                     ->orderBy('fecha_movimiento', 'desc')
                     ->take(5)
-                    ->map(fn($c) => [
+                    ->map(fn ($c) => [
                         'id' => $c->id,
                         'tipo' => $c->tipo_movimiento,
                         'monto' => $c->monto,
@@ -154,7 +148,7 @@ class CarteraController extends Controller
                 // Promesas activas
                 'promesas_activas' => $cliente->promesasPago()
                     ->where('estado', 'activa')
-                    ->map(fn($p) => [
+                    ->map(fn ($p) => [
                         'id' => $p->id,
                         'monto' => $p->monto_prometido,
                         'fecha_promesa' => $p->fecha_promesa,
@@ -173,11 +167,8 @@ class CarteraController extends Controller
 
     /**
      * Obtener resumen de envejecimiento general (GET /api/v1/cartera/aging/resumen).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function resumenEnvejecimiento(Request $request): \Illuminate\Http\JsonResponse
+    public function resumenEnvejecimiento(Request $request): JsonResponse
     {
         // Obtener todos los clientes activos (o filtrar por parámetros)
         $clientes = Cliente::where('activo', true)->get();
@@ -197,11 +188,8 @@ class CarteraController extends Controller
 
     /**
      * Obtener dashboard de vencimientos (GET /api/v1/cartera/aging/dashboard).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function dashboardVencimientos(Request $request): \Illuminate\Http\JsonResponse
+    public function dashboardVencimientos(Request $request): JsonResponse
     {
         $clientes = Cliente::where('activo', true)->get();
 
@@ -221,11 +209,8 @@ class CarteraController extends Controller
 
     /**
      * Listar promesas activas (GET /api/v1/cartera/promesas/activas).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function promesasActivas(Request $request): \Illuminate\Http\JsonResponse
+    public function promesasActivas(Request $request): JsonResponse
     {
         $clienteId = $request->input('cliente_id');
 
@@ -239,7 +224,7 @@ class CarteraController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $promesas->map(fn($p) => [
+            'data' => $promesas->map(fn ($p) => [
                 'id' => $p->id,
                 'cliente_id' => $p->cliente_id,
                 'nombre_cliente' => $p->cliente?->getNombreDisplay() ?? 'Desconocido',

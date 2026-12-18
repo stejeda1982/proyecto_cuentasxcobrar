@@ -39,8 +39,6 @@ class PromesaPago extends Model
 
     /**
      * Verificar si la promesa está vencida.
-     *
-     * @return bool
      */
     public function estaVencida(): bool
     {
@@ -49,8 +47,6 @@ class PromesaPago extends Model
 
     /**
      * Verificar si la promesa se cumplió a tiempo.
-     *
-     * @return bool
      */
     public function cumplioATiempo(): bool
     {
@@ -63,8 +59,6 @@ class PromesaPago extends Model
 
     /**
      * Verificar si la promesa está incumplida.
-     *
-     * @return bool
      */
     public function estaIncumplida(): bool
     {
@@ -83,8 +77,6 @@ class PromesaPago extends Model
 
     /**
      * Obtener clasificación de riesgo.
-     *
-     * @return string
      */
     public function getRiesgo(): string
     {
@@ -105,8 +97,6 @@ class PromesaPago extends Model
 
     /**
      * Obtener texto de estado para UI.
-     *
-     * @return string
      */
     public function getEstadoTexto(): string
     {

@@ -19,7 +19,7 @@ class AccionCobranza extends Model
         'estado',             // 'pendiente', 'realizada', 'cancelada', 'postergada'
         'resultado',          // 'pago_aceptado', 'pago_parcial', 'no_contestó', 'compromiso'
         'monto_cobrado',      // monto efectivamente cobrado en la acción
-        'metodo_comunicacion',// 'telefono', 'email', 'sms', 'correos'
+        'metodo_comunicacion', // 'telefono', 'email', 'sms', 'correos'
         'descripcion',        // observaciones de la acción
         'usuario_id',         // quién realizó la acción
     ];
@@ -37,8 +37,6 @@ class AccionCobranza extends Model
 
     /**
      * Verificar si la acción está vencida (programada pero no realizada).
-     *
-     * @return bool
      */
     public function estaVencida(): bool
     {
@@ -47,8 +45,6 @@ class AccionCobranza extends Model
 
     /**
      * Obtener texto formateado del estado.
-     *
-     * @return string
      */
     public function getEstadoTexto(): string
     {

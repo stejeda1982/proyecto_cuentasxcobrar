@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Cartera\Models\Cliente;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use Modules\Cartera\Models\AccionCobranza;
+use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\PromesaPago;
 use Modules\Cartera\Services\CalculadorAging;
 use Modules\Cartera\Services\MotorCobranza;
 use Modules\Cartera\Services\MotorVencimientos;
-use Modules\Seguridad\Models\Usuario;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Controlador API para operaciones de Cobranza (Fase 3).
@@ -28,7 +28,9 @@ use Illuminate\Support\Facades\Auth;
 class CobranzaController extends Controller
 {
     protected CalculadorAging $calculadorAging;
+
     protected MotorCobranza $motorCobranza;
+
     protected MotorVencimientos $motorVencimientos;
 
     public function __construct(
@@ -43,11 +45,8 @@ class CobranzaController extends Controller
 
     /**
      * Obtener acciones de cobranza para un cliente (GET /api/v1/cobranza/acciones-cliente/{id}).
-     *
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function accionesCliente(int $id): \Illuminate\Http\JsonResponse
+    public function accionesCliente(int $id): JsonResponse
     {
         $cliente = Cliente::findOrFail($id);
 
@@ -69,7 +68,7 @@ class CobranzaController extends Controller
                     'envejecimiento' => $envejecimiento['categoria'],
                     'dias' => round($envejecimiento['dias'], 1),
                 ],
-                'acciones' => $acciones->map(fn($a) => [
+                'acciones' => $acciones->map(fn ($a) => [
                     'id' => $a->id,
                     'tipo' => $a->tipo_accion,
                     'descripcion' => $a->descripcion,
@@ -89,12 +88,12 @@ class CobranzaController extends Controller
                 'ultima_cobranza' => $cliente->cobranzas()
                     ->orderBy('fecha_movimiento', 'desc')
                     ->first()
-                        ?->map(fn($c) => [
-                            'id' => $c->id,
-                            'fecha' => $c->fecha_movimiento,
-                            'monto' => $c->monto,
-                            'estado' => $c->estado,
-                        ])->first(),
+                    ?->map(fn ($c) => [
+                        'id' => $c->id,
+                        'fecha' => $c->fecha_movimiento,
+                        'monto' => $c->monto,
+                        'estado' => $c->estado,
+                    ])->first(),
             ],
         ]);
     }
@@ -110,11 +109,8 @@ class CobranzaController extends Controller
      *   "descripcion": "Recordatorio de pago",
      *   "prioridad": "alta|media|baja"
      * }
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function registrar(Request $request): \Illuminate\Http\JsonResponse
+    public function registrar(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'cliente_id' => ['required', 'exists:cartera_clientes,id'],
@@ -162,12 +158,8 @@ class CobranzaController extends Controller
      *   "monto_cobrado": 1500.00,
      *   "fecha_realizacion": "2026-12-18"
      * }
-     *
-     * @param int $id
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function actualizar(int $id, Request $request): \Illuminate\Http\JsonResponse
+    public function actualizar(int $id, Request $request): JsonResponse
     {
         $validated = $request->validate([
             'estado' => ['required', 'string', 'in:realizada,cancelada,postergada'],
@@ -208,11 +200,8 @@ class CobranzaController extends Controller
 
     /**
      * Obtener dashboard de actividades de cobranza (GET /api/v1/cobranza/dashboard).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function dashboard(Request $request): \Illuminate\Http\JsonResponse
+    public function dashboard(Request $request): JsonResponse
     {
         $clientes = Cliente::where('activo', true)->get();
 
@@ -261,11 +250,8 @@ class CobranzaController extends Controller
 
     /**
      * Obtener promesas de pago vencidas o próximas a vencer (GET /api/v1/cobranza/promesas-vencidas).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function promesasVencidas(Request $request): \Illuminate\Http\JsonResponse
+    public function promesasVencidas(Request $request): JsonResponse
     {
         $clienteId = $request->input('cliente_id');
 
@@ -279,7 +265,7 @@ class CobranzaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $promesas->map(fn($p) => [
+            'data' => $promesas->map(fn ($p) => [
                 'id' => $p->id,
                 'cliente_id' => $p->cliente_id,
                 'nombre_cliente' => $p->cliente?->getNombreDisplay() ?? 'Desconocido',

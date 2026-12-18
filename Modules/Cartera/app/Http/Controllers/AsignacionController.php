@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Modules\Cartera\Models\AsignacionCartera;
 use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Usuario;
 use Modules\Cartera\Services\BalanceadorCarga;
 use Modules\Seguridad\Models\Usuario as SeguridadUsuario;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades;
 
 /**
  * Controlador API para operaciones de Asignación de Cartera (Fase 4).
@@ -33,11 +33,8 @@ class AsignacionController extends Controller
 
     /**
      * Distribuir cartera equitativa entre ejecutivos (GET /api/v1/asignacion/distribuir).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function distribuir(Request $request): \Illuminate\Http\JsonResponse
+    public function distribuir(Request $request): JsonResponse
     {
         // Obtener todos los clientes activos
         $clientes = Cliente::where('activo', true)->get();
@@ -86,11 +83,8 @@ class AsignacionController extends Controller
      *   "nuevo_ejecutivo_id": 5,
      *   "motivo": "sobrecarga" | "rendimiento_bajo" | "solicitud_ejecutivo" | "otros"
      * }
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function solicitarReasignacion(Request $request): \Illuminate\Http\JsonResponse
+    public function solicitarReasignacion(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'asignacion_id' => ['required', 'exists:cartera_asignaciones,id'],
@@ -123,11 +117,8 @@ class AsignacionController extends Controller
 
     /**
      * Obtener reporte de distribución actual (GET /api/v1/asignacion/reporte-distribucion).
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function reporteDistribucion(Request $request): \Illuminate\Http\JsonResponse
+    public function reporteDistribucion(Request $request): JsonResponse
     {
         // Obtener ejecutivos con roles de gestión de cartera
         $ejecutivos = SeguridadUsuario::whereIn('rol', [
@@ -146,10 +137,8 @@ class AsignacionController extends Controller
 
     /**
      * Obtener cartera asignada al ejecutivo actual (GET /api/v1/asignacion/mi-cartera).
-     *
-     * @return \Illuminate\Http\JsonResponse
      */
-    public function miCartera(): \Illuminate\Http\JsonResponse
+    public function miCartera(): JsonResponse
     {
         // Obtener el usuario actual
         $usuario = auth()->user();
@@ -189,7 +178,7 @@ class AsignacionController extends Controller
                     'nombre' => $usuario->usuario,
                     'rol' => $usuario->rolEnum?->etiqueta() ?? $usuario->rol,
                 ],
-                'asignaciones' => $asignaciones->map(fn($a) => [
+                'asignaciones' => $asignaciones->map(fn ($a) => [
                     'id' => $a->id,
                     'cliente_id' => $a->cliente_id,
                     'cliente_nombre' => $a->cliente?->getNombreDisplay() ?? 'Desconocido',
