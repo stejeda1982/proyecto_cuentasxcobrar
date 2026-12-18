@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Services;
 
-use Modules\Cartera\Models\Cliente;
-use Modules\Cartera\Models\AsignacionCartera;
-use Modules\Cartera\Models\Usuario;
 use Illuminate\Support\Collection;
+use Modules\Cartera\Models\AsignacionCartera;
+use Modules\Cartera\Models\Cliente;
+use Modules\Cartera\Models\Cobranza;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Balanceador de carga de cartera (Fase 4).
@@ -29,8 +30,8 @@ class BalanceadorCarga
      * - Riesgo y antigüedad de las carteras
      * - Capacidad máxima por ejecutivo (límite configurado)
      *
-     * @param Collection|Cliente[] $clientes Cartera a distribuir
-     * @param Collection|Usuario[] $ejecutivos Ejecutivos disponibles
+     * @param  Collection|Cliente[]  $clientes  Cartera a distribuir
+     * @param  Collection|Usuario[]  $ejecutivos  Ejecutivos disponibles
      * @return array ['asignaciones' => \Illuminate\Database\Eloquent\Collection, 'estadisticas' => array]
      */
     public static function distribuirEquitativo(Collection $clientes, Collection $ejecutivos): array
@@ -39,14 +40,14 @@ class BalanceadorCarga
         $cargasEjecutivos = [];
 
         foreach ($ejecutivos as $usuario) {
-            $cobranzas = Cobra::where('usuario_id', $usuario->id)
+            $cobranzas = Cobranza::where('usuario_id', $usuario->id)
                 ->where('estado', '!=', 'pagado')
                 ->sum('monto') ?? 0;
 
             $cargasEjecutivos[$usuario->id] = [
                 'usuario' => $usuario,
                 'carga_montos' => $cobranzas,
-                'cobranzas_count' => Cobra::where('usuario_id', $usuario->id)
+                'cobranzas_count' => Cobranza::where('usuario_id', $usuario->id)
                     ->where('estado', '!=', 'pagado')
                     ->count(),
                 'riesgo_promedio' => 0, // Se calcularía basándose en aging
@@ -62,7 +63,7 @@ class BalanceadorCarga
         }
 
         // Ordenar clientes por riesgo (los más críticos primero)
-        $clientesOrdenados = $clientes->sortBy(fn($c) => self::calcularPesoRiesgo($c), SORT_DESC);
+        $clientesOrdenados = $clientes->sortBy(fn ($c) => self::calcularPesoRiesgo($c), SORT_DESC);
 
         foreach ($clientesOrdenados as $cliente) {
             // Encontrar ejecutivo con menor carga actual
@@ -131,7 +132,6 @@ class BalanceadorCarga
     /**
      * Calcular peso de riesgo de una cartera.
      *
-     * @param Cliente $cliente
      * @return float Peso (mayor = más crítico)
      */
     protected static function calcularPesoRiesgo(Cliente $cliente): float
@@ -157,7 +157,6 @@ class BalanceadorCarga
     /**
      * Calcular peso de cartera para distribución de carga.
      *
-     * @param Cliente $cliente
      * @return float Peso numérico
      */
     protected static function calcularPesoCartera(Cliente $cliente): float
@@ -185,10 +184,6 @@ class BalanceadorCarga
 
     /**
      * Calcular desviación estándar de cargas.
-     *
-     * @param array $cargasEjecutivos
-     * @param float $promedio
-     * @return float
      */
     protected static function calcularDesviacion(array $cargasEjecutivos, float $promedio): float
     {
@@ -209,10 +204,6 @@ class BalanceadorCarga
 
     /**
      * Calcular índice de equilibrio (0 = perfecto, 1 = muy desbalanceado).
-     *
-     * @param array $cargasEjecutivos
-     * @param float $promedio
-     * @return float
      */
     protected static function calcularIndiceEquilibrio(array $cargasEjecutivos, float $promedio): float
     {
@@ -220,15 +211,16 @@ class BalanceadorCarga
         if ($promedio === 0) {
             return 0;
         }
+
         return round(($desviacion / $promedio) * 100, 1);
     }
 
     /**
      * Solicitar reasignación de cartera.
      *
-     * @param int $asignacionId ID de la asignación actual
-     * @param int $nuevoEjecutivoId ID del nuevo ejecutivo
-     * @param string $motivo Motivo de la reasignación
+     * @param  int  $asignacionId  ID de la asignación actual
+     * @param  int  $nuevoEjecutivoId  ID del nuevo ejecutivo
+     * @param  string  $motivo  Motivo de la reasignación
      * @return AsignacionCartera Nueva o actualizada asignación
      */
     public static function solicitarReasignacion(int $asignacionId, int $nuevoEjecutivoId, string $motivo): AsignacionCartera
@@ -252,7 +244,7 @@ class BalanceadorCarga
     /**
      * Obtener reporte de distribución de carga por ejecutivo.
      *
-     * @param Collection|Usuario[] $ejecutivos
+     * @param  Collection|Usuario[]  $ejecutivos
      * @return array Reporte detallado
      */
     public static function reporteDistribucion(Collection $ejecutivos): array
@@ -291,7 +283,7 @@ class BalanceadorCarga
         }
 
         // Ordenar por carga monetaria (descendente)
-        uasort($reporte, fn($a, $b) => $b['carga_montos'] <=> $a['carga_montos']);
+        uasort($reporte, fn ($a, $b) => $b['carga_montos'] <=> $a['carga_montos']);
 
         return [
             'ejecutivos' => $reporte,

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Services;
 
-use Modules\Cartera\Models\Cliente;
-use Modules\Cartera\Models\Cobranza;
-use Modules\Cartera\Models\PromesaPago;
 use Illuminate\Support\Collection;
+use Modules\Cartera\Models\Cliente;
 
 /**
  * Motor de detección de vencimientos y acciones automáticas (Fase 3 preparatoria).
@@ -25,12 +23,12 @@ class MotorVencimientos
      * Se consideran clientes con cartera en rangos 61-90 o 90+ días,
      * o con promesas vencidas.
      *
-     * @param Collection|Cliente[] $clientes
+     * @param  Collection|Cliente[]  $clientes
      * @return Collection Clientes con recordatorio necesario
      */
     public static function clientesConRecordatorio(Collection $clientes): Collection
     {
-        return $clientes->filter(fn($cliente) => {
+        return $clientes->filter(function ($cliente) {
             $rango = $cliente->getRangoEnvejecimientoCategorical();
             $tieneVencidos = $cliente->tieneVencidos();
 
@@ -45,12 +43,12 @@ class MotorVencimientos
      * Una promesa se considera "próxima a incumplir" si falta menos de 3 días
      * para la fecha límite.
      *
-     * @param Collection|Cliente[] $clientes
+     * @param  Collection|Cliente[]  $clientes
      * @return Collection Clientes con promesas en riesgo
      */
     public static function clientesPromesasProximas(Collection $clientes): Collection
     {
-        return $clientes->filter(fn($cliente) => {
+        return $clientes->filter(function ($cliente) {
             $promesas = $cliente->promesasPago()
                 ->where('estado', 'activa')
                 ->get();
@@ -60,7 +58,7 @@ class MotorVencimientos
 
                 // Próximo a incumplir: menos de 3 días faltan
                 // O ya vencida: fecha límite pasó
-                if ($diasFalla <= 3 && $diasFalla >= -1) {
+                if ($diasFalta <= 3 && $diasFalta >= -1) {
                     return true;
                 }
             }
@@ -77,12 +75,12 @@ class MotorVencimientos
      * - Carteras con monto vencido > 50% del límite
      * - Promesas incumplidas
      *
-     * @param Collection|Cliente[] $clientes
+     * @param  Collection|Cliente[]  $clientes
      * @return Collection Clientes para escalación
      */
     public static function clientesEscalacion(Collection $clientes): Collection
     {
-        return $clientes->filter(fn($cliente) => {
+        return $clientes->filter(function ($cliente) {
             $rango = $cliente->getRangoEnvejecimientoCategorical();
 
             // Rango 90+ días siempre requiere escalación
@@ -118,7 +116,6 @@ class MotorVencimientos
     /**
      * Generar acciones automáticas sugeridas para un cliente.
      *
-     * @param Cliente $cliente
      * @return array Acciones sugeridas [tipo, descripcion, prioridad]
      */
     public static function accionesSugeridas(Cliente $cliente): array
@@ -209,7 +206,7 @@ class MotorVencimientos
     /**
      * Obtener reporte resumen de vencimientos para dashboard.
      *
-     * @param Collection|Cliente[] $clientes
+     * @param  Collection|Cliente[]  $clientes
      * @return array Resumen para UI/dashboard
      */
     public static function reporteDashboard(Collection $clientes): array

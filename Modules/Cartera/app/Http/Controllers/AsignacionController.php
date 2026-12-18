@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Cartera\Models\AsignacionCartera;
 use Modules\Cartera\Models\Cliente;
-use Modules\Cartera\Models\Usuario;
 use Modules\Cartera\Services\BalanceadorCarga;
 use Modules\Seguridad\Models\Usuario as SeguridadUsuario;
 

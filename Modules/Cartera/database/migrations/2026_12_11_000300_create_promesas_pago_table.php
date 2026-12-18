@@ -6,7 +6,21 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+/**
+ * Nombre de tabla portable: calificado en PostgreSQL y plano en
+ * SQLite, que no soporta esquemas (helper local de la migración).
+ */
+if (! function_exists('nombreTablaPromesa')) {
+    function nombreTablaPromesa(string $esquema, string $tabla): string
+    {
+        $driver = Schema::getConnection()->getDriverName();
+
+        return $driver === 'sqlite' ? "{$esquema}_{$tabla}" : "{$esquema}.{$tabla}";
+    }
+}
+
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('cartera_promesas_pago', function (Blueprint $table) {
@@ -21,7 +35,7 @@ return new class extends Migration {
             $table->string('metodo_pago')->nullable(); // 'transferencia', 'cheque', 'efectivo', 'tarjeta'
             $table->string('referencia')->nullable();
             $table->text('descripcion')->nullable();
-            $table->foreignId('usuario_id')->constrained('seguridad.usuarios')->nullable()->onDelete('set null');
+            $table->foreignId('usuario_id')->constrained(nombreTablaPromesa('seguridad', 'usuarios'))->nullable()->onDelete('set null');
 
             $table->timestamps();
 

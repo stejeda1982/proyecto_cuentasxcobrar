@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Services;
 
-use Modules\Cartera\Models\Cliente;
-use Modules\Cartera\Models\AccionCobranza;
-use Modules\Cartera\Models\PromesaPago;
 use Illuminate\Support\Collection;
+use Modules\Cartera\Models\AccionCobranza;
+use Modules\Cartera\Models\Cliente;
 
 /**
  * Motor de automatización de cobranza (Fase 3).
@@ -28,7 +27,6 @@ class MotorCobranza
      * - Estado de promesas de pago
      * - Antigüedad de la última cobranza
      *
-     * @param Cliente $cliente
      * @return Collection Acciones generadas
      */
     public static function generarAccionesAutomaticas(Cliente $cliente): Collection
@@ -43,13 +41,13 @@ class MotorCobranza
 
         // Regla 1: Carteras 61-90 días -> llamada de seguimiento
         if (in_array($rango, ['61-90', '90+'])) {
-            $acciones->push(self::crearAccion($cliente, 'llamada', 'Seguimiento de cartera ' . $rango, 'alta'));
+            $acciones->push(self::crearAccion($cliente, 'llamada', 'Seguimiento de cartera '.$rango, 'alta'));
         }
 
         // Regla 2: Promesas vencidas -> carta formal
         foreach ($promesas as $promesa) {
             if ($promesa->estaVencida() && $promesa->estado !== 'cumplida') {
-                $acciones->push(self::crearAccion($cliente, 'carta', 'Promesa de pago vencida - ' . $promesa->monto_prometido . ' MXN', 'critica'));
+                $acciones->push(self::crearAccion($cliente, 'carta', 'Promesa de pago vencida - '.$promesa->monto_prometido.' MXN', 'critica'));
             }
         }
 
@@ -59,7 +57,7 @@ class MotorCobranza
         }
 
         // Regla 4: Cliente con límite de crédito alto y sin movimientos -> verificación
-        if ($cliente->limite_credito > 5000 && !$ultimaCobranza) {
+        if ($cliente->limite_credito > 5000 && ! $ultimaCobranza) {
             $acciones->push(self::crearAccion($cliente, 'llamada', 'Verificación de estado de cartera alta', 'media'));
         }
 
@@ -68,17 +66,11 @@ class MotorCobranza
             $acciones->push(self::crearAccion($cliente, 'escalacion', 'Escalación a supervisor - cartera >90 días', 'critica'));
         }
 
-        return $acciones->sortByDesc(fn($a) => $a->getPrioridad() === 'critica' ? 1 : 0);
+        return $acciones->sortByDesc(fn ($a) => $a->getPrioridad() === 'critica' ? 1 : 0);
     }
 
     /**
      * Crear una acción de cobranza estándar.
-     *
-     * @param Cliente $cliente
-     * @param string $tipo_accion
-     * @param string $descripcion
-     * @param string $prioridad
-     * @return AccionCobranza
      */
     protected static function crearAccion(Cliente $cliente, string $tipo_accion, string $descripcion, string $prioridad): AccionCobranza
     {
@@ -103,7 +95,6 @@ class MotorCobranza
     /**
      * Obtener acciones pendientes por vencer para un cliente.
      *
-     * @param Cliente $cliente
      * @return Collection Acciones con fecha_programada próxima
      */
     public static function accionesProximasAVencer(Cliente $cliente): Collection
@@ -117,7 +108,7 @@ class MotorCobranza
     /**
      * Obtener reporte de actividades de cobranza por período.
      *
-     * @param Collection|Cliente[] $clientes
+     * @param  Collection|Cliente[]  $clientes
      * @return array Resumen de actividades
      */
     public static function reporteActividades(Collection $clientes): array

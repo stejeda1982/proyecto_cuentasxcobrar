@@ -1,9 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Cartera\Http\Controllers\AsignacionController;
 use Modules\Cartera\Http\Controllers\CarteraController;
 use Modules\Cartera\Http\Controllers\CobranzaController;
-use Modules\Cartera\Http\Controllers\AsignacionController;
 
 /*
 |--------------------------------------------------------------------------
