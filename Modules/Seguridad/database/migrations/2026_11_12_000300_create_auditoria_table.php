@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -30,6 +31,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // PostgreSQL agrupa el módulo en el esquema seguridad; SQLite
+        // no soporta esquemas y usa nombres planos (seguridad_auditoria).
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE SCHEMA IF NOT EXISTS seguridad');
+        }
+
         Schema::create(nombreTabla('seguridad', 'auditoria'), function (Blueprint $t) {
             $t->id();
             $t->foreignId('usuario_id')->nullable()->constrained(nombreTabla('seguridad', 'usuarios'));

@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use SharedKernel\Database\UsaTablaPortatil;
 use SharedKernel\Enums\Permiso;
 use SharedKernel\Enums\Rol as RolEnum;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 /**
  * Usuario del sistema con guardia unificada (T0.3).
@@ -34,9 +36,12 @@ use SharedKernel\Enums\Rol as RolEnum;
  */
 class Usuario extends Authenticatable
 {
+    use LogsActivity;
     use Notifiable;
+    use UsaTablaPortatil;
 
-    protected $table = 'seguridad_usuarios';
+    /** Tabla calificada en PG (seguridad.usuarios); en SQLite se aplana. */
+    protected string $tablaCalificada = 'seguridad.usuarios';
 
     protected $fillable = [
         'usuario', 'nombre', 'correo', 'password_hash', 'origen',

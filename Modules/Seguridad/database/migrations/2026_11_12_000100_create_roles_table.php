@@ -30,6 +30,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // PostgreSQL agrupa el módulo en el esquema seguridad; SQLite
+        // no soporta esquemas y usa nombres planos (seguridad_roles).
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE SCHEMA IF NOT EXISTS seguridad');
+        }
+
         Schema::create(nombreTabla('seguridad', 'roles'), function (Blueprint $t) {
             $t->id();
             $t->string('slug', 40)->unique();
