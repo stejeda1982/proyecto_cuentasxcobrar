@@ -4,9 +4,30 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Promesa de pago registrada a un cliente (Fase 2), con fecha límite de
+ * cumplimiento y estado.
+ *
+ * @property int $id
+ * @property int $cliente_id
+ * @property string $monto_prometido
+ * @property string $moneda
+ * @property CarbonInterface $fecha_promesa
+ * @property CarbonInterface $fecha_limite_cumplimiento
+ * @property CarbonInterface|null $fecha_cumplimiento_real
+ * @property string $estado
+ * @property string|null $metodo_pago
+ * @property string|null $referencia
+ * @property string|null $descripcion
+ * @property int|null $usuario_id
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property-read Cliente $cliente
+ */
 class PromesaPago extends Model
 {
     protected $table = 'cartera_promesas_pago';
@@ -32,6 +53,7 @@ class PromesaPago extends Model
         'fecha_cumplimiento_real' => 'datetime',
     ];
 
+    /** @return BelongsTo<Cliente, $this> */
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
@@ -72,7 +94,8 @@ class PromesaPago extends Model
      */
     public function diasParaCumplir(): int
     {
-        return $this->fecha_limite_cumplimiento->diffInDays(now());
+        // Carbon 3 firma: positivo = días que faltan, negativo = días de atraso.
+        return (int) round(now()->diffInDays($this->fecha_limite_cumplimiento));
     }
 
     /**

@@ -95,7 +95,7 @@ class CalculadorAging
             return 'alto';
         }
 
-        if ($promesasVencidas > 0 || ($promesasActivas > 0 && $promesasVencidas > 0)) {
+        if ($promesasVencidas > 0) {
             return 'medio';
         }
 

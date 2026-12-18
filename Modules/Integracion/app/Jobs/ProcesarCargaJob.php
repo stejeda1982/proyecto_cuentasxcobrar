@@ -72,8 +72,9 @@ class ProcesarCargaJob implements ShouldQueue
             $servicio = new ServicioCargaERP;
             $resultados = $servicio->procesarLote($lote, $this->loteSize);
 
-            // Verificar si completamos
-            if ($lote->haCompletado()) {
+            // Verificar si completamos (por contadores; refrescar atributos
+            // mutados en memoria por procesarLote)
+            if ($lote->total_registros > 0 && $resultados['procesados'] >= $lote->total_registros) {
                 // Emitir evento de finalización
                 Event::dispatch(
                     new CargaCompletada($lote, $resultados)

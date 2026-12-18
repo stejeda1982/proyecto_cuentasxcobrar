@@ -4,9 +4,29 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Acción de cobranza sobre un cliente (Fase 3): llamada, carta, email, sms
+ * o escalación, con resultado y monto cobrado.
+ *
+ * @property int $id
+ * @property int $cliente_id
+ * @property string $tipo_accion
+ * @property CarbonInterface $fecha_programada
+ * @property CarbonInterface|null $fecha_realizacion
+ * @property string $estado
+ * @property string|null $resultado
+ * @property string|null $monto_cobrado
+ * @property string|null $metodo_comunicacion
+ * @property string|null $descripcion
+ * @property int|null $usuario_id
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property-read Cliente $cliente
+ */
 class AccionCobranza extends Model
 {
     protected $table = 'cartera_accion_cobranza';
@@ -30,6 +50,7 @@ class AccionCobranza extends Model
         'monto_cobrado' => 'decimal:2',
     ];
 
+    /** @return BelongsTo<Cliente, $this> */
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
@@ -65,7 +86,7 @@ class AccionCobranza extends Model
     public function getPrioridad(): string
     {
         return match (true) {
-            $this->estaVencida() => 'critica',
+            $this->estaVencida() || in_array($this->tipo_accion, ['carta', 'escalacion']) => 'critica',
             in_array($this->tipo_accion, ['llamada', 'sms']) => 'alta',
             in_array($this->tipo_accion, ['email', 'notificacion']) => 'media',
             default => 'baja',

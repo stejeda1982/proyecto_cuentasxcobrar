@@ -134,8 +134,7 @@ class CarteraController extends Controller
                 // Envejecimiento detallado
                 'envejecimiento' => $envejecimiento,
                 // Movimientos recientes
-                'ultimas_cobranzas' => $cliente->cobranzas()
-                    ->orderBy('fecha_movimiento', 'desc')
+                'ultimas_cobranzas' => $cliente->cobranzas
                     ->take(5)
                     ->map(fn ($c) => [
                         'id' => $c->id,
@@ -148,6 +147,7 @@ class CarteraController extends Controller
                 // Promesas activas
                 'promesas_activas' => $cliente->promesasPago()
                     ->where('estado', 'activa')
+                    ->get()
                     ->map(fn ($p) => [
                         'id' => $p->id,
                         'monto' => $p->monto_prometido,

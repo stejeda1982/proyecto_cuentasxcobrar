@@ -4,9 +4,26 @@ declare(strict_types=1);
 
 namespace Modules\Integracion\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
+/**
+ * Lote de carga desde el ERP (Fase 1), con contadores de progreso.
+ *
+ * @property int $id
+ * @property string|null $nombre
+ * @property string|null $fuente_erp
+ * @property string $estado
+ * @property int $total_registros
+ * @property int $registros_procesados
+ * @property int $registros_exitosos
+ * @property int $registros_con_error
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property-read Collection<int, RegistroIntegracion> $registros
+ */
 class LoteCarga extends Model
 {
     protected $table = 'integracion_lote_cargas';
@@ -28,6 +45,7 @@ class LoteCarga extends Model
         'registros_con_error' => 'integer',
     ];
 
+    /** @return HasMany<RegistroIntegracion, $this> */
     public function registros(): HasMany
     {
         return $this->hasMany(RegistroIntegracion::class, 'lote_carga_id');
@@ -49,6 +67,9 @@ class LoteCarga extends Model
 
     public function haCompletado(): bool
     {
-        return $this->estado === 'completed' && $this->registros_procesados >= $this->total_registros;
+        // Completado: todos los registros procesados. El estado del lote se
+        // actualiza aparte; no puede ser precondición de sí mismo.
+        return $this->total_registros > 0
+            && $this->registros_procesados >= $this->total_registros;
     }
 }

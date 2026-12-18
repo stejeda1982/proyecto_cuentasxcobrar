@@ -4,11 +4,28 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use Modules\Seguridad\Models\Usuario;
 
+/**
+ * Asignación de un cliente a un ejecutivo de cobranza (Fase 4).
+ *
+ * @property int $id
+ * @property int $cliente_id
+ * @property int|null $usuario_id
+ * @property CarbonInterface $fecha_asignacion
+ * @property string $motivo
+ * @property string $estado
+ * @property CarbonInterface|null $fecha_finalizacion
+ * @property string|null $motivo_finalizacion
+ * @property int|null $carga_trabajo_actual
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property-read Usuario|null $usuario
+ * @property-read Cliente $cliente
+ */
 class AsignacionCartera extends Model
 {
     protected $table = 'cartera_asignaciones';
@@ -31,6 +48,8 @@ class AsignacionCartera extends Model
 
     /**
      * Relación con el usuario (ejecutivo) asignado.
+     *
+     * @return BelongsTo<Usuario, $this>
      */
     public function usuario(): BelongsTo
     {
@@ -39,6 +58,8 @@ class AsignacionCartera extends Model
 
     /**
      * Relación con el cliente asignado.
+     *
+     * @return BelongsTo<Cliente, $this>
      */
     public function cliente(): BelongsTo
     {
@@ -62,11 +83,11 @@ class AsignacionCartera extends Model
     }
 
     /**
-     * Obtener tiempo desde la asignación.
+     * Obtener tiempo desde la asignación en formato humanizado.
      *
-     * @return Carbon|\DateTimeInterface
+     * @return string Descripción legible (p. ej. «hace 3 días»)
      */
-    public function tiempoDesdeAsignacion()
+    public function tiempoDesdeAsignacion(): string
     {
         return now()->diffForHumans($this->fecha_asignacion);
     }

@@ -94,7 +94,7 @@ class BalanceadorCarga
                 // Agregar a lista de asignaciones
                 $asignaciones[] = [
                     'cliente' => $cliente,
-                    'usuario' => $ejecutivos->find($menorCargaId),
+                    'usuario' => $ejecutivos->firstWhere('id', $menorCargaId),
                     'asignacion' => $asignacion,
                     'peso_cartera' => self::calcularPesoCartera($cliente),
                 ];
@@ -208,7 +208,7 @@ class BalanceadorCarga
     protected static function calcularIndiceEquilibrio(array $cargasEjecutivos, float $promedio): float
     {
         $desviacion = self::calcularDesviacion($cargasEjecutivos, $promedio);
-        if ($promedio === 0) {
+        if ($promedio === 0.0) {
             return 0;
         }
 
@@ -273,7 +273,7 @@ class BalanceadorCarga
 
             $reporte[$usuario->id] = [
                 'usuario' => $usuario->usuario,
-                'rol' => $usuario->rolEnum?->etiqueta() ?? $usuario->rol,
+                'rol' => $usuario->rolEnum()?->etiqueta() ?? $usuario->rol,
                 'asignaciones_activas' => $asignaciones->count(),
                 'carga_montos' => round($cargaMonto, 2),
                 'num_cobranzas' => $cobranzasCount,

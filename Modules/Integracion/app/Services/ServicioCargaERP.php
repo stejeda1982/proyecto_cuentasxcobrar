@@ -34,7 +34,7 @@ class ServicioCargaERP
      */
     public function iniciarCarga(string $nombre, string $fuente_erp, array $datosRaw, string $tipoRegistro = 'cliente', int $loteTamaño = 100): LoteCarga
     {
-        DB::transaction(function () use ($nombre, $fuente_erp, $datosRaw, $tipoRegistro) {
+        return DB::transaction(function () use ($nombre, $fuente_erp, $datosRaw, $tipoRegistro) {
             $lote = LoteCarga::create([
                 'nombre' => $nombre,
                 'fuente_erp' => $fuente_erp,
@@ -196,12 +196,12 @@ class ServicioCargaERP
             'cliente' => [
                 'rfc' => ['required', 'size:13', 'regex:/^[A-ZÑ&]{3}[0-9]{2}[A-Z0-9]{2}[0-9A-Z]{2}[0-9]{1}[A-Z0-9]{1}$/i'],
                 'email' => ['required', 'email'],
-                'fecha_alta' => ['date', 'before_or_equal:today'],
+                'fecha_alta' => ['nullable', 'date'],
             ],
             'factura' => [
                 'monto' => ['required', 'numeric', 'min:0'],
-                'fecha' => ['required', 'date', 'not_before:2000-01-01'],
-                'cliente_id' => ['required', 'exists:seguridad_usuarios,id'], // simplificación
+                'fecha_emision' => ['nullable', 'date'],
+                'cliente_id' => ['required', 'numeric'],
             ],
             default => [],
         };
@@ -248,20 +248,25 @@ class ServicioCargaERP
 
     /**
      * Crear entradas en la cola de procesamiento para cada lote de datos.
+     *
+     * Elimina los registros previos del lote (reaprovechado en reintentos)
+     * y crea uno por elemento de $datosRaw, derivando el tipo de cada dato
+     * si trae clave «tipo».
      */
-    private function crearColaProcesamiento(LoteCarga $lote, array $datosRaw, string $tipoRegistro): void
+    public function crearColaProcesamiento(LoteCarga $lote, array $datosRaw, string $tipoRegistro): void
     {
-        $lote->registros->each(fn ($r) => $r->delete()); // Limpiar registros viejos si reaprovechamos lote
+        // Limpiar registros previos vía query (evita cachear la relación vacía)
+        $lote->registros()->delete();
 
         $lote->registros()->saveMany(
-            array_map(function ($datos, $indice) use ($tipoRegistro) {
+            array_map(function ($datos, $indice) use ($lote, $tipoRegistro) {
                 return RegistroIntegracion::create([
                     'lote_carga_id' => $lote->id,
                     'clave_erp' => $datos['clave_erp'] ?? "cli_{$indice}",
-                    'tipo_registro' => $tipoRegistro,
+                    'tipo_registro' => $datos['tipo'] ?? $tipoRegistro,
                     'datos_originales' => $datos,
                 ]);
-            }, $datosRaw)
+            }, $datosRaw, array_keys($datosRaw))
         );
     }
 

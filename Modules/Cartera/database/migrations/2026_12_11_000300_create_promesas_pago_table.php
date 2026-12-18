@@ -35,7 +35,7 @@ return new class extends Migration
             $table->string('metodo_pago')->nullable(); // 'transferencia', 'cheque', 'efectivo', 'tarjeta'
             $table->string('referencia')->nullable();
             $table->text('descripcion')->nullable();
-            $table->foreignId('usuario_id')->constrained(nombreTablaPromesa('seguridad', 'usuarios'))->nullable()->onDelete('set null');
+            $table->foreignId('usuario_id')->nullable()->constrained(nombreTablaPromesa('seguridad', 'usuarios'))->onDelete('set null');
 
             $table->timestamps();
 

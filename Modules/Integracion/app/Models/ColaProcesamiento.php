@@ -4,8 +4,24 @@ declare(strict_types=1);
 
 namespace Modules\Integracion\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Tarea pendiente de la cola de procesamiento (Fase 1), con reintentos y
+ * backoff exponencial.
+ *
+ * @property int $id
+ * @property string|null $tipo_tarea
+ * @property int|null $entidad_id
+ * @property string|null $entidad_tipo
+ * @property string $estado
+ * @property array $datos_tarea
+ * @property int $intento
+ * @property CarbonInterface|null $proximo_intento
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ */
 class ColaProcesamiento extends Model
 {
     protected $table = 'integracion_cola_procesamiento';

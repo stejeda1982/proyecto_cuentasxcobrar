@@ -41,9 +41,9 @@ El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main` y `fase-0`.
 │   │   ├── app/Observers/AuditoriaObserver.php # T0.5
 │   │   ├── app/Listeners/RegistrarAuditoriaLogin.php
 │   │   └── database/migrations/ # roles, usuarios, auditoria, configuracion
-│   ├── Integracion/             # Esqueleto (Fase 1: conector ERP)
-│   └── Cartera/                 # Esqueleto (Fase 2: cartera/aging)
-├── tests/Feature/Fase0Test.php  # Suite Pest de la fase (18 tests)
+│   ├── Integracion/             # Fase 1: conector ERP, carga batch, cola de errores
+│   └── Cartera/                 # Fases 2-4: aging, cobranza, asignación
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-5 (48 tests)
 ├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest
 ├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
 └── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
@@ -74,10 +74,11 @@ Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 ```bash
 vendor/bin/pint --test       # Estilo PSR-12
 vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
-vendor/bin/pest              # Suite de la fase (SQLite en memoria)
+vendor/bin/pest              # Suite completa (SQLite en memoria)
 ```
 
-Estado verificado: **Pint ✓ · PHPStan 0 errores · Pest 18/18 (43 aserciones)**.
+Estado verificado: **Pint ✓ · PHPStan 0 errores (app + Seguridad, Cartera e
+Integración) · Pest 48/48 (175 aserciones)**.
 
 Los tests cubren los criterios de aceptación §4.6 del PLN que son
 verificables sin directorio LDAP real:
