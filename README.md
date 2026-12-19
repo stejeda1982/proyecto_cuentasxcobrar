@@ -1,15 +1,17 @@
-# Sistema de Gestión de Cuentas por Cobrar — Fase 0 (Base del Sistema)
+# Sistema de Gestión de Cuentas por Cobrar — Fases 0 y 1
 
-Implementación de la **Fase 0 del Plan de Desarrollo (PLN v1)**: los cimientos
-transversales sobre los que se construyen las fases 1 a 5. Cubre las tareas
-T0.1 a T0.8: andamiaje Laravel con `laravel-modules`, módulo Seguridad con
-autenticación LDAP + usuarios propios (guardia unificada), autorización por
-Gates y Policies, auditoría de modelos y sesiones, pipeline CI, logging
-estructurado y despliegue base.
+Implementación de las **Fases 0 y 1 del Plan de Desarrollo (PLN v1)**: los cimientos
+transversales (T0.1-T0.8: andamiaje Laravel con `laravel-modules`, módulo Seguridad
+con autenticación LDAP + usuarios propios, Gates/Policies, auditoría, pipeline CI,
+logging estructurado y despliegue base) y la **Fase 1 completa** (T1.1-T1.14:
+conector REST del ERP con OAuth2, carga batch nocturna idempotente, bitácora de
+cargas, cola de errores con ciclo resuelto, alertas por correo, consulta dirigida,
+reproceso por rango, snapshot histórico diario, versionado de maestros y mapeo
+de campos administrable).
 
 Este repositorio contiene la **documentación** del proyecto (carpeta
-[`docs/`](docs/)) y el **código de la Fase 0** (base del sistema) en la raíz.
-El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main` y `fase-0`.
+[`docs/`](docs/)) y el **código** de la aplicación en la raíz.
+El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main`.
 
 ## Documentación del proyecto
 
@@ -41,9 +43,17 @@ El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main` y `fase-0`.
 │   │   ├── app/Observers/AuditoriaObserver.php # T0.5
 │   │   ├── app/Listeners/RegistrarAuditoriaLogin.php
 │   │   └── database/migrations/ # roles, usuarios, auditoria, configuracion
-│   ├── Integracion/             # Fase 1: conector ERP, carga batch, cola de errores
+│   ├── Integracion/             # Fase 1 (T1.1-T1.14): conector ERP, carga batch
+│   │   ├── app/Contracts/ErpSourceInterface.php  # Puerto del ERP (T1.1)
+│   │   ├── app/Services/ApiErpConnector.php      # REST + OAuth2 (T1.2)
+│   │   ├── app/Services/FuenteErpFalsa.php       # Fuente demo determinista
+│   │   ├── app/Services/EjecutorCargaErp.php     # Cargas/reprocesos/consultas
+│   │   ├── app/Console/Commands/CargarCarteraErp.php      # integracion:cargar (T1.4)
+│   │   └── app/Console/Commands/GenerarSnapshotCartera.php # integracion:snapshot (T1.11)
 │   └── Cartera/                 # Fases 2-4: aging, cobranza, asignación
-├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-5 (48 tests)
+│       ├── app/Services/VersionadorMaestros.php       # T1.12, RF-INT-10
+│       └── app/Services/GeneradorSnapshotCartera.php  # T1.11, RF-INT-09
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-5 (76 tests)
 ├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest
 ├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
 └── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
@@ -59,6 +69,35 @@ php artisan migrate --seed       # Crea roles y usuarios de prueba
 
 php artisan serve                # http://127.0.0.1:8000
 ```
+
+### Fase 1 — Operación de la integración ERP
+
+La fuente de datos se elige por entorno con `INTEGRACION_ERP_FUENTE`:
+`demo` (FuenteErpFalsa, sin ERP accesible) o `api` (conector REST con OAuth2
+`client_credentials` contra `INTEGRACION_ERP_URL`/`INTEGRACION_ERP_TOKEN_URL`).
+
+```bash
+php artisan integracion:cargar                # T1.4: carga batch (clientes+facturas+pagos)
+php artisan integracion:cargar --entidades=facturas --desde=2026-12-01
+php artisan integracion:snapshot               # T1.11: foto diaria de cartera por cliente
+php artisan schedule:list                      # 01:00 carga · 01:45 snapshot (dailyAt+withoutOverlapping)
+```
+
+API REST (prefijo `/api/v1`, `auth:sanctum`): además de `cargas`, `cargas/{id}`
+y `registros`, la Fase 1 completa añade:
+
+| Endpoint | Requisito | Descripción |
+|---|---|---|
+| `POST /integracion/consulta-dirigida` | RF-INT-07 | Refresco de un cliente/factura durante el día |
+| `POST /integracion/reproceso` | RF-INT-08 | Reproceso controlado por rango (≤31 días) |
+| `GET/PATCH /integracion/fallos…` | T1.6 | Cola de errores con ciclo resuelto/reabierto |
+| CRUD `/integracion/mapeos` | T1.13 | Mapeo de campos ERP administrable |
+
+Garantías del pipeline: UPSERT idempotente por clave natural (`codigo_erp`,
+referencia ERP — RF-INT-03), snapshot único por (fecha, cliente) que se
+actualiza al rehacer el día, versionado de maestros con vigencia
+(RF-INT-10) y alerta por correo a los administradores técnicos cuando una
+carga termina con errores (T1.8).
 
 Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 
@@ -77,17 +116,28 @@ vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
 vendor/bin/pest              # Suite completa (SQLite en memoria)
 ```
 
-Estado verificado: **Pint ✓ · PHPStan 0 errores (app + Seguridad, Cartera e
-Integración) · Pest 48/48 (175 aserciones)**.
+Estado verificado: **Pint ✓ (138 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
+Integración) · Pest 76/76 (287 aserciones)**.
 
-Los tests cubren los criterios de aceptación §4.6 del PLN que son
-verificables sin directorio LDAP real:
+Los tests cubren los criterios de aceptación §4.6 del PLN verificables sin
+directorio LDAP real (Fase 0) y, desde la Fase 1, además:
 
 - usuario técnico local inicia sesión con la guardia unificada (T0.3);
 - Gates/Policies deniegan 403 al especialista en rutas de administración (T0.4);
 - toda modificación auditable queda en `seguridad.auditoria` con valores
   antes/después y sin datos sensibles en claro (T0.5, RNF-SEG-03/05);
-- health check `/up` responde 200 (T0.7).
+- health check `/up` responde 200 (T0.7);
+- carga batch E2E desde la fuente demo con un lote por entidad y bitácora
+  con origen, duración y contadores (T1.4/T1.5/T1.7);
+- idempotencia: reejecutar la carga no duplica clientes/facturas/pagos ni
+  re-aplica pagos ya aplicados (RF-INT-03);
+- consulta dirigida y reproceso por rango con sus bitácoras (RF-INT-07/08);
+- snapshot diario por cliente con tramos y niveles, y purga por retención
+  (RF-INT-09);
+- versionado de maestros con apertura/cierre de versiones (RF-INT-10);
+- mapeo de campos configurable con transformaciones (T1.13);
+- alertas de falla por correo a `adm_tecnico` (T1.8);
+- conector OAuth2 verificado contra un HTTP falso (T1.2).
 
 ## Despliegue (staging)
 
@@ -139,8 +189,9 @@ disponible»).
 
 ## Próximas fases
 
-- **Fase 1** — Integración ERP (T1.1-T1.15): conector API REST, carga batch
-  idempotente, bitácora y cola de errores sobre el esquema `integracion`
-  del DDB. El módulo `Integracion` ya está creado como esqueleto.
-- **Fase 2** — Cartera y Aging; **Fase 3** — Cobranza; **Fase 4** —
-  Asignación; **Fase 5** — Reportes y endurecimiento.
+- **Fase 2** — Cartera y Aging (bandeja priorizada, ficha de cliente,
+  exportaciones); **Fase 3** — Cobranza (conciliaciones, aprobaciones);
+  **Fase 4** — Asignación; **Fase 5** — Reportes (DSO/CEI desde snapshots) y
+  endurecimiento.
+- La Fase 5 (T5.2) reconstruirá los indicadores históricos directamente
+  desde `cartera_snapshots_cartera`, sin recurrir al ERP (RF-INT-09).
