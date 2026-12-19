@@ -110,4 +110,12 @@ class Usuario extends Authenticatable
 
         return $rol !== null && in_array($permiso, Permiso::porRol($rol), true);
     }
+
+    /**
+     * Canal de correo para notificaciones (la columna local es «correo»).
+     */
+    public function routeNotificationForMail(): string
+    {
+        return (string) $this->correo;
+    }
 }

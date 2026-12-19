@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
  * @property int $id
  * @property string|null $nombre
  * @property string|null $rfc
+ * @property string|null $codigo_erp
  * @property string|null $correo_electronico
  * @property string|null $telefono
  * @property string|null $direccion
@@ -39,6 +40,7 @@ class Cliente extends Model
     protected $table = 'cartera_clientes';
 
     protected $fillable = [
+        'codigo_erp',
         'nombre',
         'rfc',
         'correo_electronico',
@@ -70,6 +72,33 @@ class Cliente extends Model
     public function cobranzas(): HasMany
     {
         return $this->hasMany(Cobranza::class, 'cliente_id');
+    }
+
+    /** Versiones del maestro con fecha de vigencia (T1.12, RF-INT-10). */
+    public function versiones(): HasMany
+    {
+        return $this->hasMany(ClienteVersion::class, 'cliente_id');
+    }
+
+    /** Snapshot histórico diario de cartera (T1.11, RF-INT-09). */
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(SnapshotCartera::class, 'cliente_id');
+    }
+
+    /**
+     * Versión vigente del maestro: la de fecha_vigencia más reciente con
+     * fecha_fin nula (distingue el dato vigente del histórico, RF-INT-10).
+     */
+    public function versionVigente(): ?ClienteVersion
+    {
+        /** @var ClienteVersion|null */
+        $version = $this->versiones()
+            ->whereNull('fecha_fin')
+            ->orderByDesc('fecha_vigencia')
+            ->first();
+
+        return $version;
     }
 
     /** @return HasMany<PromesaPago, $this> */
