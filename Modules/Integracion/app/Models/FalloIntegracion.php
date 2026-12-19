@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $codigo_error
  * @property string $mensaje_error
  * @property array $contexto
+ * @property bool $resuelto
+ * @property CarbonInterface|null $fecha_resolucion
+ * @property string|null $resuelto_por
  * @property int $reintentos
  * @property CarbonInterface|null $ultimo_intento
  * @property CarbonInterface|null $created_at
@@ -34,11 +37,15 @@ class FalloIntegracion extends Model
         'codigo_error',
         'mensaje_error',
         'contexto',
+        'resuelto',
+        'fecha_resolucion',
+        'resuelto_por',
         'reintentos',
     ];
 
     protected $casts = [
         'contexto' => 'array',
+        'resuelto' => 'boolean',
         'reintentos' => 'integer',
     ];
 
@@ -61,6 +68,19 @@ class FalloIntegracion extends Model
         $this->saveQuietly();
 
         return $this;
+    }
+
+    /**
+     * Marcar el fallo como resuelto (ciclo resuelto/reabierto, T1.6):
+     * lo reprocesado con éxito ya no aparece en la bandeja pendiente.
+     */
+    public function marcarResuelto(string $por = 'reproceso'): void
+    {
+        $this->update([
+            'resuelto' => true,
+            'fecha_resolucion' => now(),
+            'resuelto_por' => $por,
+        ]);
     }
 
     public function esCritico(): bool

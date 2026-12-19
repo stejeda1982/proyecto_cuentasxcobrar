@@ -21,9 +21,36 @@ Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
     Route::get('integracion/cargas/{id}', [IntegracionController::class, 'estadoLote'])
         ->name('integracion.estado');
 
-    // T1.11-T1.15: Reintento de lotes fallidos
+    // T1.10 / RF-INT-08: Reintento de lotes fallidos y reproceso por rango
     Route::post('integracion/cargas/{id}/reintentar', [IntegracionController::class, 'reintentarLote'])
         ->name('integracion.reintentar');
+
+    Route::post('integracion/reproceso', [IntegracionController::class, 'reprocesar'])
+        ->name('integracion.reproceso');
+
+    // T1.9 / RF-INT-07: Consulta dirigida durante el día
+    Route::post('integracion/consulta-dirigida', [IntegracionController::class, 'consultaDirigida'])
+        ->name('integracion.consulta_dirigida');
+
+    // T1.6: Cola de errores (resuelto/reabierto)
+    Route::get('integracion/fallos', [IntegracionController::class, 'listarFallos'])
+        ->name('integracion.fallos');
+
+    Route::patch('integracion/fallos/{id}/resolver', [IntegracionController::class, 'resolverFallo'])
+        ->name('integracion.fallos.resolver');
+
+    // T1.13: Mapeo de campos ERP administrable
+    Route::get('integracion/mapeos', [IntegracionController::class, 'listarMapeos'])
+        ->name('integracion.mapeos.index');
+
+    Route::post('integracion/mapeos', [IntegracionController::class, 'guardarMapeo'])
+        ->name('integracion.mapeos.store');
+
+    Route::put('integracion/mapeos/{id}', [IntegracionController::class, 'actualizarMapeo'])
+        ->name('integracion.mapeos.update');
+
+    Route::delete('integracion/mapeos/{id}', [IntegracionController::class, 'eliminarMapeo'])
+        ->name('integracion.mapeos.destroy');
 
     // T1.6-T1.10: Listado y filtros de registros
     Route::get('integracion/registros', [IntegracionController::class, 'listarRegistros'])
