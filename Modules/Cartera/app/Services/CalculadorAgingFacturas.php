@@ -137,3 +137,4 @@ class CalculadorAgingFacturas
 
         return $resumen;
     }
+}
