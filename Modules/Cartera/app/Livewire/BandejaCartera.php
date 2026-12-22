@@ -12,6 +12,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Cartera\Models\Factura;
 use Modules\Cartera\Services\CalculadorAgingFacturas;
+use Modules\Cartera\Services\ConsultaBandeja;
 use Modules\Cartera\Services\UmbralesCartera;
 
 /**
@@ -23,6 +24,10 @@ use Modules\Cartera\Services\UmbralesCartera;
  * en vivo por nivel, bucket y búsqueda (folio o nombre), el orden de
  * priorización externalizado en `configuracion` (RF-CAR-08) y la
  * paginación configurada (cartera.bandeja.por_pagina).
+ *
+ * La consulta vive en ConsultaBandeja (T2.7): la exportación CSV usa
+ * exactamente la misma semántica, de modo que el archivo siempre
+ * refleje la cartera que el especialista ve con sus filtros.
  */
 #[Layout('cartera::layouts.livewire')]
 #[Title('Bandeja de cartera')]
@@ -61,52 +66,8 @@ class BandejaCartera extends Component
      */
     protected function facturas(): LengthAwarePaginator
     {
-        $termino = '%'.$this->buscar.'%';
-
-        $consulta = Factura::query()
-            ->with('cliente') // eager loading (RF-CAR-06, T2.6)
-            ->whereIn('estado', ['vigente', 'vencida']) // gestionables (RF-CAR-05)
-            ->when($this->nivel !== '', fn ($aplicar) => $aplicar->where('nivel_cobranza', $this->nivel))
-            ->when($this->bucket !== '', fn ($aplicar) => $aplicar->where('bucket_aging', $this->bucket))
-            ->when($this->buscar !== '', fn ($aplicar) => $aplicar->where(
-                fn ($interna) => $interna
-                    ->where('folio', 'like', $termino)
-                    ->orWhereHas('cliente', fn ($cliente) => $cliente->where('nombre', 'like', $termino)),
-            ));
-
-        foreach (self::ordenes() as $columna => $direccion) {
-            $consulta->orderBy($columna, $direccion);
-        }
-
-        return $consulta->paginate(UmbralesCartera::entero('cartera.bandeja.por_pagina'));
-    }
-
-    /**
-     * Criterios de priorización configurados (RF-CAR-08) traducidos a
-     * columnas y direcciones: el más urgente primero (N4, más días, más
-     * saldo); los criterios inválidos ya los descarta UmbralesCartera.
-     *
-     * @return array<string, string>
-     */
-    protected static function ordenes(): array
-    {
-        $direcciones = [
-            'nivel' => ['nivel_cobranza' => 'desc'],
-            'dias' => ['dias_vencidos' => 'desc'],
-            'saldo' => ['saldo_pendiente' => 'desc'],
-            'folio' => ['folio' => 'asc'],
-            'vencimiento' => ['fecha_vencimiento' => 'asc'],
-        ];
-
-        $ordenes = [];
-
-        foreach (UmbralesCartera::ordenBandeja() as $criterio) {
-            foreach ($direcciones[$criterio] ?? [] as $columna => $direccion) {
-                $ordenes[$columna] = $direccion;
-            }
-        }
-
-        return $ordenes;
+        return ConsultaBandeja::consulta($this->nivel, $this->bucket, $this->buscar)
+            ->paginate(UmbralesCartera::entero('cartera.bandeja.por_pagina'));
     }
 
     public function render(): View
