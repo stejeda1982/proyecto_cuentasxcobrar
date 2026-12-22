@@ -35,6 +35,7 @@ use Illuminate\Support\Collection;
  * @property-read Collection<int, Factura> $facturas
  * @property-read Collection<int, PromesaPago> $promesasPago
  * @property-read Collection<int, AccionCobranza> $accionesCobranza
+ * @property-read Collection<int, AsignacionCartera> $asignaciones
  */
 class Cliente extends Model
 {
@@ -118,6 +119,12 @@ class Cliente extends Model
     public function accionesCobranza(): HasMany
     {
         return $this->hasMany(AccionCobranza::class, 'cliente_id');
+    }
+
+    /** Asignaciones de cartera del cliente (Fase 4, T4.1/T4.2, RF-ASI-01/02). */
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(AsignacionCartera::class, 'cliente_id');
     }
 
     /**

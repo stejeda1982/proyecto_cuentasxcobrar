@@ -6,6 +6,7 @@ namespace Modules\Cartera\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -24,7 +25,9 @@ use Modules\Cartera\Services\GestorPromesas;
  * El aging de la ficha se calcula al vuelo con los umbrales vigentes:
  * refleja el estado actual del ERP aunque el recálculo programado
  * (T2.2) aún no haya corrido en el día. Desde la Fase 3 (T3.4) muestra
- * también las alertas de promesas de pago vencidas sin cumplir.
+ * también las alertas de promesas de pago vencidas sin cumplir, y
+ * desde la Fase 4 (T4.5, RF-ASI-05) la CuentaPolicy autoriza el
+ * acceso: un especialista que no gestiona la cuenta recibe un 403.
  */
 #[Layout('cartera::layouts.livewire')]
 #[Title('Ficha de cliente')]
@@ -34,6 +37,11 @@ class FichaCliente extends Component
 
     public function mount(Cliente $cliente): void
     {
+        // Fase 4, T4.5 (RF-ASI-05): el especialista solo abre la ficha
+        // de sus cuentas asignadas; el resto de roles activos, la
+        // cartera completa (criterio de aceptación de la fase).
+        Gate::authorize('gestionar', $cliente);
+
         $this->cliente = $cliente;
     }
 

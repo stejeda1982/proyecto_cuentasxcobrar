@@ -112,4 +112,17 @@ class UmbralesCartera
 
         return $seleccion === [] ? ['nivel', 'dias', 'saldo'] : $seleccion;
     }
+
+    /**
+     * Regla de reparto de la asignación masiva (Fase 4, T4.3, RF-ASI-03/06):
+     * 'saldo' (equilibrar por saldo gestionable, default) o 'cuentas'
+     * (equilibrar por número de cuentas), externalizada en la clave
+     * `cartera.asignacion.reparto` — el reparto se afina sin tocar código.
+     */
+    public static function reglaReparto(): string
+    {
+        $regla = self::todos()['cartera.asignacion.reparto'] ?? null;
+
+        return is_string($regla) && in_array($regla, ['saldo', 'cuentas'], true) ? $regla : 'saldo';
+    }
 }

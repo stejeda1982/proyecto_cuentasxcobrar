@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Cartera\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Modules\Cartera\Models\AsignacionCartera;
 use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Cobranza;
@@ -218,27 +219,29 @@ class BalanceadorCarga
     /**
      * Solicitar reasignación de cartera.
      *
+     * Delega en el dominio de la Fase 4 (GestorAsignaciones, T4.2):
+     * la asignación anterior se cierra trazada y el cambio queda en el
+     * historial `cartera_cambios_asignacion` (RF-ASI-02).
+     *
      * @param  int  $asignacionId  ID de la asignación actual
      * @param  int  $nuevoEjecutivoId  ID del nuevo ejecutivo
      * @param  string  $motivo  Motivo de la reasignación
-     * @return AsignacionCartera Nueva o actualizada asignación
+     * @return AsignacionCartera Nueva asignación activa
      */
     public static function solicitarReasignacion(int $asignacionId, int $nuevoEjecutivoId, string $motivo): AsignacionCartera
     {
         $asignacion = AsignacionCartera::findOrFail($asignacionId);
 
-        // Actualizar asignación existente o crear una nueva con fecha de reasignación
-        $asignacion->update([
-            'usuario_id' => $nuevoEjecutivoId,
-            'motivo' => $motivo,
-            'fecha_asignacion' => now(), // En realidad sería la fecha de la reasignación
-            'estado' => 'reasignada',
-        ]);
+        /** @var Cliente $cliente */
+        $cliente = $asignacion->cliente()->firstOrFail();
 
-        // Crear historial o registro de la reasignación
-        // ...
+        /** @var Usuario $nuevoEjecutivo */
+        $nuevoEjecutivo = Usuario::query()->findOrFail($nuevoEjecutivoId);
 
-        return $asignacion;
+        $usuario = Auth::user();
+        $accion = $usuario instanceof Usuario ? $usuario : null;
+
+        return GestorAsignaciones::reasignar($cliente, $nuevoEjecutivo, $motivo, $accion);
     }
 
     /**

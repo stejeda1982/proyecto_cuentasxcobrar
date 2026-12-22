@@ -6,6 +6,7 @@ namespace Modules\Cartera\Livewire;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -14,6 +15,7 @@ use Modules\Cartera\Models\Factura;
 use Modules\Cartera\Services\CalculadorAgingFacturas;
 use Modules\Cartera\Services\ConsultaBandeja;
 use Modules\Cartera\Services\UmbralesCartera;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Bandeja priorizada de gestión de cartera (Fase 2, T2.3, RF-CAR-03).
@@ -27,7 +29,9 @@ use Modules\Cartera\Services\UmbralesCartera;
  *
  * La consulta vive en ConsultaBandeja (T2.7): la exportación CSV usa
  * exactamente la misma semántica, de modo que el archivo siempre
- * refleje la cartera que el especialista ve con sus filtros.
+ * refleje la cartera que el especialista ve con sus filtros. Desde la
+ * Fase 4 (T4.5, RF-ASI-05) el alcance se acota por rol: el especialista
+ * solo ve las facturas de sus clientes asignados.
  */
 #[Layout('cartera::layouts.livewire')]
 #[Title('Bandeja de cartera')]
@@ -60,14 +64,22 @@ class BandejaCartera extends Component
     }
 
     /**
-     * Página de la bandeja según los filtros vigentes.
+     * Página de la bandeja según los filtros vigentes. Con el usuario
+     * autenticado la consulta se acota por rol (Fase 4, T4.5,
+     * RF-ASI-05): el especialista solo ve sus cuentas asignadas.
      *
      * @return LengthAwarePaginator<int, Factura>
      */
     protected function facturas(): LengthAwarePaginator
     {
-        return ConsultaBandeja::consulta($this->nivel, $this->bucket, $this->buscar)
-            ->paginate(UmbralesCartera::entero('cartera.bandeja.por_pagina'));
+        $usuario = Auth::user();
+
+        return ConsultaBandeja::consulta(
+            $this->nivel,
+            $this->bucket,
+            $this->buscar,
+            $usuario instanceof Usuario ? $usuario : null,
+        )->paginate(UmbralesCartera::entero('cartera.bandeja.por_pagina'));
     }
 
     public function render(): View

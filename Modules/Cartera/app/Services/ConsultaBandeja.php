@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Cartera\Services;
 
+use Modules\Cartera\Models\AsignacionCartera;
 use Modules\Cartera\Models\Factura;
+use Modules\Seguridad\Models\Usuario;
+use SharedKernel\Enums\Rol;
 
 /**
  * Consulta compartida de la bandeja priorizada de cartera (Fase 2,
@@ -16,7 +19,9 @@ use Modules\Cartera\Models\Factura;
  * solo facturas gestionables (vigente|vencida, RF-CAR-05) con eager
  * loading del cliente, filtros por nivel/bucket/búsqueda (folio o
  * nombre) y el orden de priorización externalizado en `configuracion`
- * (RF-CAR-08) — el más urgente primero.
+ * (RF-CAR-08) — el más urgente primero. Desde la Fase 4 (T4.5,
+ * RF-ASI-05), cuando se consulta a nombre de un especialista solo
+ * incluye las facturas de sus clientes asignados (CuentaPolicy).
  */
 class ConsultaBandeja
 {
@@ -24,9 +29,10 @@ class ConsultaBandeja
      * Cartera gestionable según los filtros vigentes, con el orden de
      * priorización aplicado: builder de Factura con eager loading del
      * cliente; paginar o tomar todo es decisión del consumidor (la
-     * bandeja pagina, la exportación toma todo).
+     * bandeja pagina, la exportación toma todo). Con $usuario de rol
+     * especialista, el alcance queda limitado a sus cuentas asignadas.
      */
-    public static function consulta(string $nivel = '', string $bucket = '', string $buscar = '')
+    public static function consulta(string $nivel = '', string $bucket = '', string $buscar = '', ?Usuario $usuario = null)
     {
         $consulta = Factura::query()
             ->with('cliente') // eager loading (RF-CAR-06, T2.6)
@@ -46,6 +52,17 @@ class ConsultaBandeja
                 fn ($interna) => $interna
                     ->where('folio', 'like', $termino)
                     ->orWhereHas('cliente', fn ($cliente) => $cliente->where('nombre', 'like', $termino)),
+            );
+        }
+
+        // RF-ASI-05 (Fase 4, T4.5): el especialista solo ve sus cuentas.
+        if ($usuario !== null && $usuario->rolEnum() === Rol::Especialista) {
+            $consulta->whereIn(
+                'cliente_id',
+                AsignacionCartera::query()
+                    ->where('estado', 'activa')
+                    ->where('usuario_id', $usuario->id)
+                    ->select('cliente_id'),
             );
         }
 

@@ -10,6 +10,7 @@ use Modules\Cartera\Models\Factura;
 use Modules\Cartera\Services\CalculadorAgingFacturas;
 use Modules\Cartera\Services\ConsultaBandeja;
 use Modules\Cartera\Services\ExportadorCartera;
+use Modules\Seguridad\Models\Usuario;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -17,7 +18,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * criterio 6.6.5): aplica exactamente los filtros vigentes de la
  * bandeja (nivel, bucket, búsqueda) y entrega el archivo adjunto con
  * la misma priorización, de modo que lo exportado es lo que el
- * especialista ve en pantalla.
+ * especialista ve en pantalla. Con el usuario autenticado la consulta
+ * se acota por rol (Fase 4, T4.5, RF-ASI-05): el especialista solo
+ * exporta sus cuentas asignadas.
  */
 class ExportarCarteraController extends Controller
 {
@@ -27,11 +30,14 @@ class ExportarCarteraController extends Controller
         $bucket = (string) $request->query('bucket', '');
         $buscar = trim((string) $request->query('buscar', ''));
 
+        $usuario = $request->user();
+
         $csv = ExportadorCartera::csv(
             ConsultaBandeja::consulta(
                 in_array($nivel, Factura::NIVELES, true) ? $nivel : '',
                 in_array($bucket, CalculadorAgingFacturas::etiquetasBuckets(), true) ? $bucket : '',
                 $buscar,
+                $usuario instanceof Usuario ? $usuario : null,
             )->get(),
         );
 
