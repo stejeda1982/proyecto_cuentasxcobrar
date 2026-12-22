@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Modules\Cartera\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
 use Modules\Cartera\Console\Commands\RecalcularAgingCartera;
+use Modules\Cartera\Models\Conciliacion;
+use Modules\Cartera\Policies\ConciliacionPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CarteraServiceProvider extends ModuleServiceProvider
@@ -28,6 +31,18 @@ class CarteraServiceProvider extends ModuleServiceProvider
     protected array $commands = [
         RecalcularAgingCartera::class,
     ];
+
+    /**
+     * Bootstrap del módulo (T3.5): la Policy de aprobación de
+     * conciliaciones queda registrada para el modelo — solo el
+     * supervisor cierra/aprueba (RF-COB-06).
+     */
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Conciliacion::class, ConciliacionPolicy::class);
+    }
 
     /**
      * Provider classes to register.
