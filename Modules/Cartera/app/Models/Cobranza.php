@@ -7,6 +7,7 @@ namespace Modules\Cartera\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Movimiento de cartera de un cliente (Fase 2): cobro, promesa, ajuste o
@@ -56,6 +57,12 @@ class Cobranza extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
+    }
+
+    /** Usuario que registró el movimiento (Fase 3, T3.2: trazabilidad). */
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
     /**

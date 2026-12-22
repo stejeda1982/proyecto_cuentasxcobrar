@@ -7,6 +7,7 @@ namespace Modules\Cartera\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Acción de cobranza sobre un cliente (Fase 3): llamada, carta, email, sms
@@ -54,6 +55,12 @@ class AccionCobranza extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
+    }
+
+    /** Usuario que registró o realizó la acción (Fase 3, T3.2). */
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
     /**

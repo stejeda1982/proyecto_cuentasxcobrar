@@ -7,6 +7,7 @@ namespace Modules\Cartera\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Promesa de pago registrada a un cliente (Fase 2), con fecha límite de
@@ -57,6 +58,12 @@ class PromesaPago extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
+    }
+
+    /** Usuario que registró la promesa (Fase 3, T3.2: trazabilidad). */
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
     /**
