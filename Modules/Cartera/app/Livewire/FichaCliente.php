@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Cartera\Livewire;
+
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Modules\Cartera\Models\Cliente;
+use Modules\Cartera\Models\Factura;
+use Modules\Cartera\Models\TransicionNivel;
+use Modules\Cartera\Services\CalculadorAgingFacturas;
+
+/**
+ * Ficha de cliente (Fase 2, T2.4, RF-CAR-04): los datos del cliente y
+ * el detalle completo de su cartera — facturas con aging por factura
+ * (RF-CAR-01), saldo y aging coherentes con los datos del ERP cargados
+ * (criterio 6.6.4), resumen por bucket y desglose a nivel de servicio.
+ *
+ * El aging de la ficha se calcula al vuelo con los umbrales vigentes:
+ * refleja el estado actual del ERP aunque el recálculo programado
+ * (T2.2) aún no haya corrido en el día.
+ */
+#[Layout('cartera::layouts.livewire')]
+#[Title('Ficha de cliente')]
+class FichaCliente extends Component
+{
+    public Cliente $cliente;
+
+    public function mount(Cliente $cliente): void
+    {
+        $this->cliente = $cliente;
+    }
+
+    /** Saldo total pendiente del cliente, coherente con el ERP (RF-CAR-04). */
+    protected function saldoTotal(): float
+    {
+        return (float) $this->cliente->facturas->sum('saldo_pendiente');
+    }
+
+    /** Nivel de cobranza del cliente: el más urgente entre sus facturas. */
+    protected function nivelCliente(): string
+    {
+        return $this->cliente->facturas
+            ->map(fn (Factura $factura): string => $factura->nivelCorrespondiente())
+            ->reduce(
+                fn (string $maximo, string $nivel): string => TransicionNivel::orden($nivel) > TransicionNivel::orden($maximo) ? $nivel : $maximo,
+                'N0',
+            );
+    }
+
+    /**
+     * Resumen del aging del cliente: facturas y saldo por bucket.
+     *
+     * @return array<string, array{facturas:int, saldo:float}>
+     */
+    protected function resumenAging(): array
+    {
+        return CalculadorAgingFacturas::resumen($this->cliente->facturas);
+    }
+
+    /**
+     * Desglose a nivel de servicio (RF-CAR-04): facturas y saldo por
+     * servicio; las sin servicio se agrupan como «Sin servicio».
+     *
+     * @return Collection<string, array{facturas:int, saldo:float}>
+     */
+    protected function porServicio(): Collection
+    {
+        return $this->cliente->facturas
+            ->groupBy(fn (Factura $factura): string => $factura->servicio ?? 'Sin servicio')
+            ->map(fn (Collection $facturas): array => [
+                'facturas' => $facturas->count(),
+                'saldo' => (float) $facturas->sum('saldo_pendiente'),
+            ]);
+    }
+
+    /**
+     * Facturas del cliente ordenadas por vencimiento (la más antigua
+     * primero), con el aging al vuelo para la tabla.
+     *
+     * @return Collection<int, Factura>
+     */
+    protected function facturasOrdenadas(): Collection
+    {
+        return $this->cliente->facturas->sortBy('fecha_vencimiento')->values();
+    }
+
+    public function render(): View
+    {
+        return view('cartera::livewire.ficha-cliente', [
+            'saldoTotal' => $this->saldoTotal(),
+            'nivelCliente' => $this->nivelCliente(),
+            'resumenAging' => $this->resumenAging(),
+            'porServicio' => $this->porServicio(),
+            'facturasOrdenadas' => $this->facturasOrdenadas(),
+        ]);
+    }
+}
