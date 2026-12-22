@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Cartera\Providers;
 
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Modules\Cartera\Models\Cliente;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -17,6 +20,10 @@ class RouteServiceProvider extends ServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // T2.4: el {cliente} de la ficha enlaza con el modelo del módulo
+        // (el binding implícito buscaría App\Models\Cliente, que no existe).
+        Route::model('cliente', Cliente::class);
     }
 
     /**
