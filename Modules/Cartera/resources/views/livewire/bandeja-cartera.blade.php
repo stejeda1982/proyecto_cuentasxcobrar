@@ -1,12 +1,24 @@
 {{-- Bandeja priorizada de gestión (T2.3, RF-CAR-03): filtros en vivo por
-nivel, bucket y búsqueda; orden y paginación configurados (RF-CAR-08). --}}
+nivel, bucket y búsqueda; orden y paginación configurados (RF-CAR-08);
+botón de exportación CSV con los filtros vigentes (T2.7, RF-CAR-07). --}}
 <div class="mx-auto max-w-7xl px-6 py-8">
 
-    <header class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Bandeja de cartera</h1>
-        <p class="mt-1 text-sm text-gray-500">
-            Facturas gestionables (vigente y vencida) priorizadas por nivel de cobranza, antigüedad y saldo.
-        </p>
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Bandeja de cartera</h1>
+            <p class="mt-1 text-sm text-gray-500">
+                Facturas gestionables (vigente y vencida) priorizadas por nivel de cobranza, antigüedad y saldo.
+            </p>
+        </div>
+
+        <a href="{{ route('cartera.exportar', ['nivel' => $nivel, 'bucket' => $bucket, 'buscar' => $buscar]) }}"
+           class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+           title="Descarga la cartera filtrada en CSV (RF-CAR-07)">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Exportar CSV
+        </a>
     </header>
 
     <section class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3" aria-label="Filtros de la bandeja">
