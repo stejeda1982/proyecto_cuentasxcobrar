@@ -7,8 +7,10 @@ namespace Modules\Cartera\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Modules\Cartera\Console\Commands\RecalcularAgingCartera;
+use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Conciliacion;
 use Modules\Cartera\Policies\ConciliacionPolicy;
+use Modules\Cartera\Policies\CuentaPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CarteraServiceProvider extends ModuleServiceProvider
@@ -33,15 +35,17 @@ class CarteraServiceProvider extends ModuleServiceProvider
     ];
 
     /**
-     * Bootstrap del módulo (T3.5): la Policy de aprobación de
+     * Bootstrap del módulo (T3.5, T4.5): la Policy de aprobación de
      * conciliaciones queda registrada para el modelo — solo el
-     * supervisor cierra/aprueba (RF-COB-06).
+     * supervisor cierra/aprueba (RF-COB-06) — y la CuentaPolicy aísla
+     * cada especialista en sus cuentas asignadas (RF-ASI-05).
      */
     public function boot(): void
     {
         parent::boot();
 
         Gate::policy(Conciliacion::class, ConciliacionPolicy::class);
+        Gate::policy(Cliente::class, CuentaPolicy::class);
     }
 
     /**
