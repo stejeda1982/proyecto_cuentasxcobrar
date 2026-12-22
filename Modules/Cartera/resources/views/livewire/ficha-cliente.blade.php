@@ -1,5 +1,6 @@
 {{-- Ficha de cliente (T2.4, RF-CAR-04): datos del cliente, aging por
-bucket, desglose a nivel de servicio y detalle de facturas (criterio 6.6.4). --}}
+bucket, desglose a nivel de servicio y detalle de facturas (criterio 6.6.4);
+alertas visibles de promesas vencidas sin cumplir (T3.4, RF-COB-05). --}}
 <div class="mx-auto max-w-7xl px-6 py-8">
 
     <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -31,6 +32,26 @@ bucket, desglose a nivel de servicio y detalle de facturas (criterio 6.6.4). --}
             </div>
         </div>
     </header>
+
+    @if ($alertasPromesas->isNotEmpty())
+        <section class="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 shadow-sm" aria-label="Alertas de promesas de pago vencidas">
+            <h2 class="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                </svg>
+                Alerta: promesas de pago vencidas sin cumplimiento
+            </h2>
+            <ul class="list-inside list-disc text-sm text-red-700">
+                @foreach ($alertasPromesas as $alerta)
+                    <li wire:key="alerta-{{ $alerta['promesa_id'] }}">
+                        Promesa {{ $alerta['estado'] === 'incumplida' ? 'incumplida' : 'vencida' }} por
+                        <strong>${{ number_format($alerta['monto'], 2) }} MXN</strong> —
+                        hace {{ $alerta['dias_vencidos'] }} día(s) del límite acordado.
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     <section class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Resumen por bucket y servicio">
 

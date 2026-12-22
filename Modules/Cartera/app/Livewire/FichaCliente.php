@@ -13,6 +13,7 @@ use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Factura;
 use Modules\Cartera\Models\TransicionNivel;
 use Modules\Cartera\Services\CalculadorAgingFacturas;
+use Modules\Cartera\Services\GestorPromesas;
 
 /**
  * Ficha de cliente (Fase 2, T2.4, RF-CAR-04): los datos del cliente y
@@ -22,7 +23,8 @@ use Modules\Cartera\Services\CalculadorAgingFacturas;
  *
  * El aging de la ficha se calcula al vuelo con los umbrales vigentes:
  * refleja el estado actual del ERP aunque el recálculo programado
- * (T2.2) aún no haya corrido en el día.
+ * (T2.2) aún no haya corrido en el día. Desde la Fase 3 (T3.4) muestra
+ * también las alertas de promesas de pago vencidas sin cumplir.
  */
 #[Layout('cartera::layouts.livewire')]
 #[Title('Ficha de cliente')]
@@ -89,6 +91,18 @@ class FichaCliente extends Component
         return $this->cliente->facturas->sortBy('fecha_vencimiento')->values();
     }
 
+    /**
+     * Alertas de promesas vencidas sin cumplir (Fase 3, T3.4, RF-COB-05):
+     * cada promesa vencida genera una alerta visible en la ficha
+     * (criterio de aceptación de la fase).
+     *
+     * @return Collection<int, array{promesa_id:int, monto:float, dias_vencidos:int, estado:string}>
+     */
+    protected function alertasPromesas(): Collection
+    {
+        return GestorPromesas::alertasDe($this->cliente);
+    }
+
     public function render(): View
     {
         return view('cartera::livewire.ficha-cliente', [
@@ -97,6 +111,7 @@ class FichaCliente extends Component
             'resumenAging' => $this->resumenAging(),
             'porServicio' => $this->porServicio(),
             'facturasOrdenadas' => $this->facturasOrdenadas(),
+            'alertasPromesas' => $this->alertasPromesas(),
         ]);
     }
 }
