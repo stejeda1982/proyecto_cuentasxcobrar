@@ -1,13 +1,20 @@
-# Sistema de Gestión de Cuentas por Cobrar — Fases 0 y 1
+# Sistema de Gestión de Cuentas por Cobrar — Fases 0 a 3
 
-Implementación de las **Fases 0 y 1 del Plan de Desarrollo (PLN v1)**: los cimientos
+Implementación de las **Fases 0 a 3 del Plan de Desarrollo (PLN v1)**: los cimientos
 transversales (T0.1-T0.8: andamiaje Laravel con `laravel-modules`, módulo Seguridad
 con autenticación LDAP + usuarios propios, Gates/Policies, auditoría, pipeline CI,
-logging estructurado y despliegue base) y la **Fase 1 completa** (T1.1-T1.14:
+logging estructurado y despliegue base), la **Fase 1 completa** (T1.1-T1.14:
 conector REST del ERP con OAuth2, carga batch nocturna idempotente, bitácora de
 cargas, cola de errores con ciclo resuelto, alertas por correo, consulta dirigida,
 reproceso por rango, snapshot histórico diario, versionado de maestros y mapeo
-de campos administrable).
+de campos administrable), la **Fase 2 completa** (T2.1-T2.8: aging por factura
+con umbrales externalizados, escalada automática de niveles N0-N4 trazada,
+bandeja priorizada con Livewire, ficha de cliente, exportación CSV y máquina de
+estados de facturas) y la **Fase 3 completa** (T3.1-T3.7: catálogo administrable
+de acciones de cobranza, registro con línea de tiempo del cliente, conciliaciones
+con ciclo de vida y hallazgos para el ERP, promesas de pago con seguimiento y
+alertas visibles, aprobaciones del supervisor con Policy e indicadores de gestión
+con CEI parcial).
 
 Este repositorio contiene la **documentación** del proyecto (carpeta
 [`docs/`](docs/)) y el **código** de la aplicación en la raíz.
@@ -50,10 +57,23 @@ El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main`.
 │   │   ├── app/Services/EjecutorCargaErp.php     # Cargas/reprocesos/consultas
 │   │   ├── app/Console/Commands/CargarCarteraErp.php      # integracion:cargar (T1.4)
 │   │   └── app/Console/Commands/GenerarSnapshotCartera.php # integracion:snapshot (T1.11)
-│   └── Cartera/                 # Fases 2-4: aging, cobranza, asignación
+│   └── Cartera/                 # Fases 2-3: aging, bandeja, cobranza y conciliación
 │       ├── app/Services/VersionadorMaestros.php       # T1.12, RF-INT-10
-│       └── app/Services/GeneradorSnapshotCartera.php  # T1.11, RF-INT-09
-├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-5 (76 tests)
+│       ├── app/Services/GeneradorSnapshotCartera.php  # T1.11, RF-INT-09
+│       ├── app/Services/CalculadorAgingFacturas.php   # T2.1, RF-CAR-01 (buckets externalizados)
+│       ├── app/Services/EscaladorNiveles.php          # T2.2, RF-CAR-02 (escalada trazada)
+│       ├── app/Services/ConsultaBandeja.php           # T2.3/T2.7: bandeja y exportación compartidas
+│       ├── app/Services/ExportadorCartera.php         # T2.7, RF-CAR-07 (CSV con BOM)
+│       ├── app/Services/RegistradorAcciones.php       # T3.2, RF-COB-02 (catálogo T3.1)
+│       ├── app/Services/LineaTiempoCliente.php        # T3.2, RF-COB-03
+│       ├── app/Services/GestorConciliaciones.php      # T3.3, RF-COB-04/08
+│       ├── app/Services/GestorPromesas.php            # T3.4, RF-COB-05 (alertas)
+│       ├── app/Services/CalculadorIndicadores.php     # T3.6, RF-COB-07 (CEI parcial)
+│       ├── app/Policies/ConciliacionPolicy.php        # T3.5, RF-COB-06 (solo supervisor)
+│       ├── app/Livewire/BandejaCartera.php            # T2.3, RF-CAR-03 (bandeja en vivo)
+│       ├── app/Livewire/FichaCliente.php              # T2.4, RF-CAR-04 (ficha + alertas)
+│       └── app/Console/Commands/RecalcularAgingCartera.php # cartera:recalcular-aging (T2.2)
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-3 (149 tests)
 ├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest
 ├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
 └── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
@@ -99,6 +119,41 @@ actualiza al rehacer el día, versionado de maestros con vigencia
 (RF-INT-10) y alerta por correo a los administradores técnicos cuando una
 carga termina con errores (T1.8).
 
+### Fase 2 — Cartera, aging y bandeja
+
+```bash
+php artisan cartera:recalcular-aging            # T2.2: aging + escalada N0-N4 con trazabilidad
+php artisan cartera:recalcular-aging --cliente=5 # solo las facturas de un cliente
+php artisan schedule:list                       # 02:00 recálculo diario (tras carga y snapshot)
+```
+
+Pantallas Livewire (middleware `auth`): `cartera/bandeja` (RF-CAR-03: filtros en
+vivo por nivel/bucket/búsqueda, orden configurado en `cartera.bandeja.orden` y
+paginación configurable) y `cartera/clientes/{cliente}` (RF-CAR-04: ficha con
+saldo coherente con el ERP, aging por bucket, desglose por servicio y alertas de
+promesas vencidas). Descarga CSV de la cartera filtrada en `cartera/exportar`
+(RF-CAR-07, criterio 6.6.5).
+
+Los umbrales de aging, niveles, castigo y bandeja viven en `seguridad.configuracion`
+(§6.4 del PLN): afinarlos cambia el comportamiento sin desplegar código.
+
+### Fase 3 — Cobranza y conciliación
+
+- **Acciones de cobranza** (RF-COB-01/02): catálogo administrable en
+  `cartera_tipos_accion` (plantillas por tipo, bandera `requiere_monto`, orden y
+  estado activo) y registro con trazabilidad total — quién, cuándo y con qué
+  resultado.
+- **Línea de tiempo del cliente** (RF-COB-03): secuencia cronológica unificada de
+  acciones, movimientos, promesas y escaladas de nivel, con usuario y fecha.
+- **Conciliaciones** (RF-COB-04/08): ciclo de vida abierta → en revisión →
+  cerrada; el cierre exige hallazgo documentado y deja la referencia del ERP; el
+  sistema no modifica datos contables.
+- **Aprobaciones** (RF-COB-06): `ConciliacionPolicy` — solo el supervisor cierra.
+- **Promesas de pago** (RF-COB-05): seguimiento (incumplidas idempotente,
+  cumplimiento real, renegociación con historia) y alertas visibles de vencimiento.
+- **Indicadores** (RF-COB-07): CEI parcial del periodo, cumplimiento de promesas
+  y resumen de acciones (`CalculadorIndicadores`, valores preliminares).
+
 Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 
 | Usuario | Rol | Menú visible |
@@ -116,11 +171,11 @@ vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
 vendor/bin/pest              # Suite completa (SQLite en memoria)
 ```
 
-Estado verificado: **Pint ✓ (138 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
-Integración) · Pest 76/76 (287 aserciones)**.
+Estado verificado: **Pint ✓ (172 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
+Integración) · Pest 149/149 (581 aserciones)**.
 
 Los tests cubren los criterios de aceptación §4.6 del PLN verificables sin
-directorio LDAP real (Fase 0) y, desde la Fase 1, además:
+directorio LDAP real (Fase 0) y, desde las fases 1-3, además:
 
 - usuario técnico local inicia sesión con la guardia unificada (T0.3);
 - Gates/Policies deniegan 403 al especialista en rutas de administración (T0.4);
@@ -137,7 +192,21 @@ directorio LDAP real (Fase 0) y, desde la Fase 1, además:
 - versionado de maestros con apertura/cierre de versiones (RF-INT-10);
 - mapeo de campos configurable con transformaciones (T1.13);
 - alertas de falla por correo a `adm_tecnico` (T1.8);
-- conector OAuth2 verificado contra un HTTP falso (T1.2).
+- conector OAuth2 verificado contra un HTTP falso (T1.2);
+- criterio 6.6.1: factura vencida hace 45 días → bucket `31-60` y escalada a `N2`
+  con transición trazada (T2.1/T2.2);
+- bandeja en vivo: solo gestionables, filtros por nivel/bucket/búsqueda, orden
+  configurado y paginación (criterios 6.6.2/6.6.3);
+- ficha de cliente con saldo y aging coherentes con el ERP, y exportación CSV de
+  la cartera filtrada sin errores (criterios 6.6.4/6.6.5);
+- acción registrada aparece en la línea de tiempo con usuario y fecha
+  (criterio §7.6-1);
+- conciliación abierta → en revisión → cerrada y solo el supervisor la aprueba
+  (criterio §7.6-2);
+- promesa vencida sin cumplimiento genera alerta visible (criterio §7.6-3);
+- toda acción queda en la auditoría con su autor (criterio §7.6-4) y el hallazgo
+  se documenta para el ERP sin tocar datos contables (criterio §7.6-5);
+- CEI parcial y cumplimiento de promesas calculados sobre el periodo.
 
 ## Despliegue (staging)
 
@@ -189,9 +258,8 @@ disponible»).
 
 ## Próximas fases
 
-- **Fase 2** — Cartera y Aging (bandeja priorizada, ficha de cliente,
-  exportaciones); **Fase 3** — Cobranza (conciliaciones, aprobaciones);
-  **Fase 4** — Asignación; **Fase 5** — Reportes (DSO/CEI desde snapshots) y
-  endurecimiento.
+- **Fase 4** — Asignación (asignación manual y masiva, reasignación con historial,
+  `CuentaPolicy` que aísla cada especialista en sus cuentas); **Fase 5** — Reportes
+  (DSO/CEI desde snapshots) y endurecimiento.
 - La Fase 5 (T5.2) reconstruirá los indicadores históricos directamente
   desde `cartera_snapshots_cartera`, sin recurrir al ERP (RF-INT-09).
