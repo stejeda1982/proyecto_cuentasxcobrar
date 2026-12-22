@@ -1,6 +1,6 @@
-# Sistema de Gestión de Cuentas por Cobrar — Fases 0 a 3
+# Sistema de Gestión de Cuentas por Cobrar — Fases 0 a 4
 
-Implementación de las **Fases 0 a 3 del Plan de Desarrollo (PLN v1)**: los cimientos
+Implementación de las **Fases 0 a 4 del Plan de Desarrollo (PLN v1)**: los cimientos
 transversales (T0.1-T0.8: andamiaje Laravel con `laravel-modules`, módulo Seguridad
 con autenticación LDAP + usuarios propios, Gates/Policies, auditoría, pipeline CI,
 logging estructurado y despliegue base), la **Fase 1 completa** (T1.1-T1.14:
@@ -14,7 +14,10 @@ estados de facturas) y la **Fase 3 completa** (T3.1-T3.7: catálogo administrabl
 de acciones de cobranza, registro con línea de tiempo del cliente, conciliaciones
 con ciclo de vida y hallazgos para el ERP, promesas de pago con seguimiento y
 alertas visibles, aprobaciones del supervisor con Policy e indicadores de gestión
-con CEI parcial).
+con CEI parcial) y la **Fase 4 completa** (T4.1-T4.6: asignación manual y masiva
+de clientes a especialistas, reasignación con historial trazado, `CuentaPolicy`
+que aísla a cada especialista en sus cuentas, visibilidad de carga de trabajo por
+especialista para el supervisor y panel de administración de cartera).
 
 Este repositorio contiene la **documentación** del proyecto (carpeta
 [`docs/`](docs/)) y el **código** de la aplicación en la raíz.
@@ -57,23 +60,27 @@ El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main`.
 │   │   ├── app/Services/EjecutorCargaErp.php     # Cargas/reprocesos/consultas
 │   │   ├── app/Console/Commands/CargarCarteraErp.php      # integracion:cargar (T1.4)
 │   │   └── app/Console/Commands/GenerarSnapshotCartera.php # integracion:snapshot (T1.11)
-│   └── Cartera/                 # Fases 2-3: aging, bandeja, cobranza y conciliación
+│   └── Cartera/                 # Fases 2-4: aging, bandeja, cobranza y asignación
 │       ├── app/Services/VersionadorMaestros.php       # T1.12, RF-INT-10
 │       ├── app/Services/GeneradorSnapshotCartera.php  # T1.11, RF-INT-09
 │       ├── app/Services/CalculadorAgingFacturas.php   # T2.1, RF-CAR-01 (buckets externalizados)
 │       ├── app/Services/EscaladorNiveles.php          # T2.2, RF-CAR-02 (escalada trazada)
-│       ├── app/Services/ConsultaBandeja.php           # T2.3/T2.7: bandeja y exportación compartidas
+│       ├── app/Services/ConsultaBandeja.php           # T2.3/T2.7: bandeja y exportación compartidas (acotada por rol desde T4.5)
 │       ├── app/Services/ExportadorCartera.php         # T2.7, RF-CAR-07 (CSV con BOM)
 │       ├── app/Services/RegistradorAcciones.php       # T3.2, RF-COB-02 (catálogo T3.1)
 │       ├── app/Services/LineaTiempoCliente.php        # T3.2, RF-COB-03
 │       ├── app/Services/GestorConciliaciones.php      # T3.3, RF-COB-04/08
 │       ├── app/Services/GestorPromesas.php            # T3.4, RF-COB-05 (alertas)
 │       ├── app/Services/CalculadorIndicadores.php     # T3.6, RF-COB-07 (CEI parcial)
+│       ├── app/Services/GestorAsignaciones.php        # T4.1-T4.4, RF-ASI-01..04 (dominio de asignación)
+│       ├── app/Models/CambioAsignacion.php            # T4.2, RF-ASI-02 (historial de cambios)
 │       ├── app/Policies/ConciliacionPolicy.php        # T3.5, RF-COB-06 (solo supervisor)
+│       ├── app/Policies/CuentaPolicy.php              # T4.5, RF-ASI-05 (aislamiento por especialista)
 │       ├── app/Livewire/BandejaCartera.php            # T2.3, RF-CAR-03 (bandeja en vivo)
-│       ├── app/Livewire/FichaCliente.php              # T2.4, RF-CAR-04 (ficha + alertas)
+│       ├── app/Livewire/FichaCliente.php              # T2.4, RF-CAR-04 (ficha + alertas + 403 T4.5)
+│       ├── app/Livewire/PanelAsignacion.php           # T4.1-T4.4 (panel del supervisor)
 │       └── app/Console/Commands/RecalcularAgingCartera.php # cartera:recalcular-aging (T2.2)
-├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-3 (149 tests)
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-4 (165 tests)
 ├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest
 ├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
 └── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
@@ -154,6 +161,31 @@ Los umbrales de aging, niveles, castigo y bandeja viven en `seguridad.configurac
 - **Indicadores** (RF-COB-07): CEI parcial del periodo, cumplimiento de promesas
   y resumen de acciones (`CalculadorIndicadores`, valores preliminares).
 
+### Fase 4 — Asignación de cartera
+
+- **Asignación y reasignación con historial** (RF-ASI-01/02): `GestorAsignaciones`
+  asigna clientes a especialistas activos y cada reasignación cierra la asignación
+  vigente («reasignada», con fecha y motivo) y deja el cambio en
+  `cartera_cambios_asignacion`: especialista anterior, nuevo, usuario que ejecuta
+  y fecha (criterio §8.6-2).
+- **Distribución masiva por regla configurada** (RF-ASI-03/06): reparto de los
+  clientes sin asignar entre especialistas equilibrando por saldo gestionable o
+  por número de cuentas, según la clave `cartera.asignacion.reparto` en
+  `seguridad.configuracion` (§8.7 del PLN — criterio §8.6-3).
+- **Carga de trabajo por especialista** (RF-ASI-04): clientes asignados, facturas
+  gestionables y saldo pendiente, medidos sobre la misma cartera de la bandeja
+  (criterio §8.6-4).
+- **CuentaPolicy** (RF-ASI-05): el especialista solo ve y gestiona sus cuentas
+  asignadas — la ficha de un cliente ajeno responde 403 (criterio §8.6-1) y la
+  bandeja/exportación quedan acotadas a su cartera; el supervisor, la
+  administración de cartera y el auditor operan la vista consolidada.
+- **Panel del supervisor** (`cartera/asignacion`, `rol:supervisor,adm_cartera,adm_tecnico`):
+  carga de trabajo por especialista, asignación/reasignación manual con historial,
+  distribución masiva con la regla configurada o una puntual, e historial de
+  cambios con anterior, nuevo, ejecutor y motivo. Cada acción re-valida la
+  autorización porque las actualizaciones Livewire no pasan por el middleware
+  de la ruta.
+
 Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 
 | Usuario | Rol | Menú visible |
@@ -171,11 +203,11 @@ vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
 vendor/bin/pest              # Suite completa (SQLite en memoria)
 ```
 
-Estado verificado: **Pint ✓ (172 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
-Integración) · Pest 149/149 (581 aserciones)**.
+Estado verificado: **Pint ✓ (181 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
+Integración) · Pest 165/165 (678 aserciones)**.
 
 Los tests cubren los criterios de aceptación §4.6 del PLN verificables sin
-directorio LDAP real (Fase 0) y, desde las fases 1-3, además:
+directorio LDAP real (Fase 0) y, desde las fases 1-4, además:
 
 - usuario técnico local inicia sesión con la guardia unificada (T0.3);
 - Gates/Policies deniegan 403 al especialista en rutas de administración (T0.4);
@@ -206,7 +238,15 @@ directorio LDAP real (Fase 0) y, desde las fases 1-3, además:
 - promesa vencida sin cumplimiento genera alerta visible (criterio §7.6-3);
 - toda acción queda en la auditoría con su autor (criterio §7.6-4) y el hallazgo
   se documenta para el ERP sin tocar datos contables (criterio §7.6-5);
-- CEI parcial y cumplimiento de promesas calculados sobre el periodo.
+- CEI parcial y cumplimiento de promesas calculados sobre el periodo;
+- criterio §8.6-1: el especialista que abre la ficha de un cliente ajeno recibe 403
+  y ninguna vía (bandeja, exportación, panel) expone cuentas no asignadas;
+- criterio §8.6-2: la reasignación cierra la anterior y deja registro del
+  especialista anterior, el nuevo, el usuario y la fecha;
+- criterio §8.6-3: la asignación masiva distribuye los clientes según la regla
+  configurada (saldo o número de cuentas);
+- criterio §8.6-4: el supervisor ve la carga de trabajo — saldo y número de
+  cuentas — de cada especialista.
 
 ## Despliegue (staging)
 
@@ -258,8 +298,7 @@ disponible»).
 
 ## Próximas fases
 
-- **Fase 4** — Asignación (asignación manual y masiva, reasignación con historial,
-  `CuentaPolicy` que aísla cada especialista en sus cuentas); **Fase 5** — Reportes
-  (DSO/CEI desde snapshots) y endurecimiento.
+- **Fase 5** — Reportes (DSO/CEI desde snapshots) y endurecimiento: pruebas de
+  carga, revisión de seguridad y go-live.
 - La Fase 5 (T5.2) reconstruirá los indicadores históricos directamente
   desde `cartera_snapshots_cartera`, sin recurrir al ERP (RF-INT-09).
