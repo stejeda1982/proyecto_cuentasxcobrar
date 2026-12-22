@@ -119,7 +119,6 @@ class CalculadorAgingFacturas
      * Resumen de aging de una cartera de facturas: facturas y saldo
      * por bucket (ficha de cliente y reportes).
      *
-     * @param  Collection  $facturas
      * @return array<string, array{facturas: int, saldo: float}>
      */
     public static function resumen(Collection $facturas): array
@@ -138,4 +137,3 @@ class CalculadorAgingFacturas
 
         return $resumen;
     }
-}
