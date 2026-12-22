@@ -24,6 +24,8 @@ use Modules\Seguridad\Models\Usuario;
 beforeEach(function () {
     UmbralesCartera::refrescar();
     $this->seed(SeguridadDatabaseSeeder::class);
+    // Fase 4 (T4.5): la ficha exige autorización — supervisor ve todo el equipo.
+    $this->actingAs(Usuario::query()->where('usuario', 'supervisor')->firstOrFail());
 });
 
 describe('T2.8 · Flujo de integración de Fase 2', function () {

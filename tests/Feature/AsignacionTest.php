@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Modules\Cartera\Models\AsignacionCartera;
+use Modules\Cartera\Models\CambioAsignacion;
 use Modules\Cartera\Services\BalanceadorCarga;
 use Modules\Seguridad\Database\Seeders\SeguridadDatabaseSeeder;
 use Modules\Seguridad\Models\Usuario;
@@ -38,7 +39,7 @@ describe('T4.1-T4.4 · Distribución y reasignación', function () {
             ->and(AsignacionCartera::first()->estado)->toBe('activa');
     });
 
-    it('mueve la cartera al nuevo ejecutivo al solicitar reasignación', function () {
+    it('reasigna con cierre de la anterior, nueva activa e historial del cambio (Fase 4, RF-ASI-02)', function () {
         $cliente = crearClienteCartera(10000, 'Cliente reasignable');
         $asignacion = AsignacionCartera::create([
             'cliente_id' => $cliente->id,
@@ -54,9 +55,14 @@ describe('T4.1-T4.4 · Distribución y reasignación', function () {
             'sobrecarga'
         );
 
-        expect($nueva->estado)->toBe('reasignada')
+        expect($asignacion->fresh()->estado)->toBe('reasignada')
+            ->and($asignacion->fresh()->fecha_finalizacion)->not->toBeNull()
+            ->and($nueva->estado)->toBe('activa')
             ->and($nueva->usuario_id)->toBe($this->ejecutivos[1]->id)
-            ->and($nueva->motivo)->toBe('sobrecarga');
+            ->and($nueva->motivo)->toBe('sobrecarga')
+            ->and(CambioAsignacion::query()->where('cliente_id', $cliente->id)->count())->toBe(1)
+            ->and(CambioAsignacion::query()->where('cliente_id', $cliente->id)->first()->usuario_anterior_id)->toBe($this->ejecutivos[0]->id)
+            ->and(CambioAsignacion::query()->where('cliente_id', $cliente->id)->first()->usuario_nuevo_id)->toBe($this->ejecutivos[1]->id);
     });
 
     it('resume la distribución de carga por ejecutivo', function () {

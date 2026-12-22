@@ -63,6 +63,8 @@ describe('T3.7 · Flujo de integración de Fase 3', function () {
 
         expect($alertas)->toHaveCount(1);
 
+        // La ficha se abre como supervisor: la cartera completa del equipo.
+        $this->actingAs($supervisor);
         $html = Livewire::test(FichaCliente::class, ['cliente' => $cliente])->html();
 
         expect($html)->toContain('promesas de pago vencidas sin cumplimiento')

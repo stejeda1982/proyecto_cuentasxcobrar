@@ -10,16 +10,21 @@ use Modules\Cartera\Services\GestorConciliaciones;
 use Modules\Cartera\Services\GestorPromesas;
 use Modules\Seguridad\Database\Seeders\SeguridadDatabaseSeeder;
 use Modules\Seguridad\Models\Usuario;
+use RuntimeException;
 
 /**
  * Fase 3 — T3.3 (RF-COB-04/08) y T3.4 (RF-COB-05): conciliaciones con
  * su ciclo de vida abierta → en revisión → cerrada (solo supervisor
  * cierra, autorización formal en T3.5), hallazgos documentados para su
  * resolución en el ERP sin tocar datos contables, y promesas de pago
- * con seguimiento y alertas visibles de vencimiento.
+ * con seguimiento y alertas visibles de vencimiento. Desde la Fase 4
+ * (T4.5) la ficha exige autorización: las pruebas la abren como
+ * supervisor (cartera completa del equipo).
  */
 beforeEach(function () {
     $this->seed(SeguridadDatabaseSeeder::class);
+    // Fase 4 (T4.5): la ficha exige autorización — supervisor ve todo el equipo.
+    $this->actingAs(Usuario::query()->where('usuario', 'supervisor')->firstOrFail());
 });
 
 describe('T3.3 · Conciliaciones con ciclo de vida', function () {

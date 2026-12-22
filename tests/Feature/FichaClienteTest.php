@@ -5,14 +5,22 @@ declare(strict_types=1);
 use Livewire\Livewire;
 use Modules\Cartera\Livewire\FichaCliente;
 use Modules\Cartera\Services\UmbralesCartera;
+use Modules\Seguridad\Database\Seeders\SeguridadDatabaseSeeder;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Fase 2 — T2.4 (RF-CAR-04): ficha de cliente con los datos del
  * cliente, el aging por bucket, el desglose a nivel de servicio y el
  * detalle de facturas; saldo y aging coherentes con los datos del ERP
- * cargados (criterio 6.6.4).
+ * cargados (criterio 6.6.4). Desde la Fase 4 (T4.5, RF-ASI-05) el
+ * acceso pasa por la CuentaPolicy: las pruebas abren la ficha como
+ * supervisor (cartera completa del equipo).
  */
-beforeEach(fn () => UmbralesCartera::refrescar());
+beforeEach(function () {
+    UmbralesCartera::refrescar();
+    $this->seed(SeguridadDatabaseSeeder::class);
+    $this->actingAs(Usuario::query()->where('usuario', 'supervisor')->firstOrFail());
+});
 
 describe('T2.4 · Ficha de cliente', function () {
     it('muestra los datos del cliente y el saldo coherente con sus facturas (criterio 6.6.4)', function () {
