@@ -32,6 +32,7 @@ use Illuminate\Support\Collection;
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read Collection<int, Cobranza> $cobranzas
+ * @property-read Collection<int, Factura> $facturas
  * @property-read Collection<int, PromesaPago> $promesasPago
  * @property-read Collection<int, AccionCobranza> $accionesCobranza
  */
@@ -72,6 +73,12 @@ class Cliente extends Model
     public function cobranzas(): HasMany
     {
         return $this->hasMany(Cobranza::class, 'cliente_id');
+    }
+
+    /** Facturas del cliente (Fase 2, RF-CAR-01/04): el documento que envejece. */
+    public function facturas(): HasMany
+    {
+        return $this->hasMany(Factura::class, 'cliente_id');
     }
 
     /** Versiones del maestro con fecha de vigencia (T1.12, RF-INT-10). */
