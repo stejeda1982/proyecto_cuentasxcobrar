@@ -27,6 +27,8 @@ class GeneradorSnapshotCartera
         '31-60' => 'N2',
         '61-90' => 'N3',
         '90+' => 'N4',
+        '91-180' => 'N4',
+        '+180' => 'N4',
     ];
 
     /**
@@ -120,12 +122,8 @@ class GeneradorSnapshotCartera
 
     protected function tramoPorDias(int $dias): string
     {
-        return match (true) {
-            $dias <= 0 => 'corriente',
-            $dias <= 30 => '0-30',
-            $dias <= 60 => '31-60',
-            $dias <= 90 => '61-90',
-            default => '90+',
-        };
+        // T2.1: el tramo del snapshot usa el catálogo de buckets externalizado
+        // (umbrales en seguridad.configuracion), no constantes locales.
+        return CatálogoBuckets::bucket($dias);
     }
 }

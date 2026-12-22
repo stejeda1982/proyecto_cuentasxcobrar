@@ -19,6 +19,25 @@ use Modules\Cartera\Models\Cliente;
 class CalculadorAging
 {
     /**
+     * Niveles de cobranza N0-N4 (T2.2, RF-CAR-02) por días de antigüedad
+     * vencida, con los umbrales externalizados de CatálogoBuckets (PLN §6.4).
+     *
+     * @param  int  $dias  Días vencidos (negativo = aún no vence)
+     */
+    public static function nivelPorDias(int $dias): string
+    {
+        [$l30, $l60, $l90, $l180] = CatálogoBuckets::umbrales();
+
+        return match (true) {
+            $dias < 0 => 'N0',
+            $dias <= $l30 => 'N1',
+            $dias <= $l60 => 'N2',
+            $dias <= $l90 => 'N3',
+            default => 'N4',
+        };
+    }
+
+    /**
      * Calcular el rango de envejecimiento para un cliente.
      *
      * @return array ['dias' => float, 'categoria' => string, 'riesgo' => string]
@@ -60,7 +79,7 @@ class CalculadorAging
             return 'critico';
         }
 
-        if ($dias >= 60 || $tieneVencidos || $riesgoPromesas === 'alto' || $porcentajeLimite > 60) {
+        if ($dias >= 60 || $tieneVencidos || $riesgoPromesas === 'alto' || $porcentajeLimite > 60)) {
             return 'alto';
         }
 
