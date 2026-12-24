@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Modules\Cartera\Models\AccionCobranza;
 use Modules\Cartera\Models\Cliente;
+use Modules\Seguridad\Models\Usuario;
 
 /**
  * Motor de automatización de cobranza (Fase 3).
@@ -89,8 +90,24 @@ class MotorCobranza
             'fecha_programada' => $fechaProgramada,
             'estado' => 'pendiente',
             'descripcion' => $descripcion,
-            'usuario_id' => Auth::id() ?? 1, // Simplificación: usuario actual o admin
+            'usuario_id' => Auth::id() ?? self::responsablePorDefecto(),
         ]);
+    }
+
+    /**
+     * Responsable por defecto de las acciones generadas sin sesión (p.
+     * ej. comandos programados): el administrador técnico del SRS. Se
+     * resuelve en cada corrida porque el identificador no es estable —
+     * en PostgreSQL las secuencias no se revierten con las transacciones
+     * — y si aún no existe ningún usuario, la acción queda sin
+     * responsable (usuario_id nulo, permitido por la FK con «set null»).
+     */
+    protected static function responsablePorDefecto(): ?int
+    {
+        return (int) Usuario::query()
+            ->whereRelation('rol', 'slug', 'adm_tecnico')
+            ->orderBy('id')
+            ->value('id') ?: null;
     }
 
     /**

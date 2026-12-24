@@ -31,16 +31,18 @@ class KpiService
         // Total de clientes activos
         $totalClientes = Cliente::where('activo', true)->count();
 
-        // Monto total cartera pendiente
-        $totalCartera = DB::table('cartera_cobranzas')
+        // Monto total cartera pendiente. PDO pgsql devuelve los agregados
+        // NUMERIC como string (SQLite entrega int|float), así que se
+        // normaliza a float para operar y redondear en cualquier driver.
+        $totalCartera = (float) (DB::table('cartera_cobranzas')
             ->where('estado', '!=', 'pagado')
-            ->sum('monto') ?? 0;
+            ->sum('monto') ?? 0);
 
         // Monto vencido
-        $montoVencido = DB::table('cartera_cobranzas')
+        $montoVencido = (float) (DB::table('cartera_cobranzas')
             ->where('fecha_vencimiento', '<', now())
             ->where('estado', '!=', 'pagado')
-            ->sum('monto') ?? 0;
+            ->sum('monto') ?? 0);
 
         // Porcentaje de cartera vencida
         $pctVencido = $totalCartera > 0 ? round(($montoVencido / $totalCartera) * 100, 2) : 0;

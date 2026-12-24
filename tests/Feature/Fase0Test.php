@@ -30,7 +30,9 @@ describe('T0.2 · Esquema de seguridad', function () {
     });
 
     it('crea la tabla de auditoría con columnas antes/después', function () {
-        expect(Schema::hasColumns('seguridad_auditoria', [
+        // El nombre de tabla se resuelve por driver: seguridad.auditoria en
+        // PostgreSQL y seguridad_auditoria en SQLite (trait UsaTablaPortatil).
+        expect(Schema::hasColumns((new Auditoria)->getTable(), [
             'usuario_id', 'evento', 'auditable_type', 'auditable_id',
             'valores_anteriores', 'valores_nuevos',
         ]))->toBeTrue();
