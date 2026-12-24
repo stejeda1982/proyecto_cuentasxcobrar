@@ -1,4 +1,3 @@
-<!blade
 @extends('layouts.app')
 @section('content')
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
@@ -72,6 +71,6 @@
 <!-- Última Actualización -->
 <div class="mt-6 bg-white rounded-xl shadow-sm p-6">
     <h3 class="text-semibold mb-4">Última Actualización</h3>
-    <p class="text-sm text-gray-500" id "ultima-actualizacion">Cargando...</p>
+    <p class="text-sm text-gray-500" id="ultima-actualizacion">Cargando...</p>
 </div>
 @endsection

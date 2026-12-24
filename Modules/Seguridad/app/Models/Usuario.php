@@ -112,6 +112,24 @@ class Usuario extends Authenticatable
     }
 
     /**
+     * ¿Tiene el usuario ALGUNO de los permisos indicados? Los valores son
+     * los strings del enum SharedKernel (p. ej. 'cartera.ver.consolidada')
+     * — la forma que usan las vistas del menú lateral.
+     */
+    public function hasAnyPermission(array $permisos): bool
+    {
+        foreach ($permisos as $permiso) {
+            $enum = Permiso::tryFrom((string) $permiso);
+
+            if ($enum !== null && $this->tienePermiso($enum)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Canal de correo para notificaciones (la columna local es «correo»).
      */
     public function routeNotificationForMail(): string

@@ -17,7 +17,7 @@
             </div>
             <div>
                 <p class="text-sm font-medium">{{ auth()->user()->nombre ?? auth()->user()->usuario }}</p>
-                <p class="text-xs text-gray-300">{{ auth()->user()->rolEnum->etiqueta() ?? auth()->user()->rol }}</p>
+                <p class="text-xs text-gray-300">{{ auth()->user()->rolEnum()?->etiqueta() ?? auth()->user()->rol }}</p>
             </div>
         </div>
     </div>
@@ -51,7 +51,7 @@
         @endcan
 
         <!-- Rol: Supervisor -->
-        @if (auth()->user()->rolEnum->veCarteraConsolidada() || auth()->user()->hasAnyPermission(['cartera.ver.consolidada', 'reportes.ver']))
+        @if (auth()->user()->rolEnum()?->veCarteraConsolidada() || auth()->user()->hasAnyPermission(['cartera.ver.consolidada', 'reportes.ver']))
         <li>
             <a href="#cartera" class="flex items-center px-3 py-2 rounded-lg hover:bg-primary/20 transition-all font-medium text-white group">
                 <i class="fas fa-folder mr-3 group-hover:text-primary transition-colors"></i>
@@ -100,7 +100,7 @@
         @endif
 
         <!-- Rol: Auditor -->
-        @if (auth()->user()->rolEnum->soloLectura() || auth()->user()->hasAnyPermission(['reportes.ver']))
+        @if (auth()->user()->rolEnum()?->soloLectura() || auth()->user()->hasAnyPermission(['reportes.ver']))
         <li>
             <a href="#reportes" class="flex items-center px-3 py-2 rounded-lg hover:bg-primary/20 transition-all font-medium text-white group">
                 <i class="fas fa-chart-pie mr-3 group-hover:text-primary transition-colors"></i>

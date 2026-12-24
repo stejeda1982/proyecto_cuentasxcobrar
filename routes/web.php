@@ -74,12 +74,16 @@ Route::middleware('auth')->group(function () {
     // === RUTAS FASE 5: Reportes y KPIs Ejecutivos ===
     Route::get('/kpis', function () {
         $kpi = new KpiService;
+        $kpis = $kpi->obtenerKpisPrincipales();
 
         return view('reportes.kpi-dashboard', [
-            'kpis' => $kpi->obtenerKpisPrincipales(),
+            'kpis' => $kpis,
             'distribucion_rangos' => $kpi->distribucionRangosEnvejecimiento(),
             'reporte_rendimiento' => $kpi->reporteRendimientoEjecutivo(),
             'promesas_periodo' => $kpi->reportePromesasPorPeriodo(),
+            // El color de la tarjeta «Evolución Cobranzas» se resuelve en el
+            // servidor; la cifra se refresca en vivo por JS.
+            'evolucion' => $kpis['kpis']['actividad']['evolucion_percent'],
         ]);
     })->name('kpis.dashboard');
 });
