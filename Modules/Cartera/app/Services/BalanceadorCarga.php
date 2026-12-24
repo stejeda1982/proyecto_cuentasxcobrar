@@ -41,9 +41,9 @@ class BalanceadorCarga
         $cargasEjecutivos = [];
 
         foreach ($ejecutivos as $usuario) {
-            $cobranzas = Cobranza::where('usuario_id', $usuario->id)
+            $cobranzas = (float) Cobranza::where('usuario_id', $usuario->id)
                 ->where('estado', '!=', 'pagado')
-                ->sum('monto') ?? 0;
+                ->sum('monto');
 
             $cargasEjecutivos[$usuario->id] = [
                 'usuario' => $usuario,
@@ -148,9 +148,9 @@ class BalanceadorCarga
         };
 
         // Multiplicar por monto pendiente
-        $montoPendiente = $cliente->cobranzas()
+        $montoPendiente = (float) $cliente->cobranzas()
             ->where('estado', '!=', 'pagado')
-            ->sum('monto') ?? 0;
+            ->sum('monto');
 
         return $riesgo * ($montoPendiente / 1000); // Normalizado por mil
     }
@@ -173,9 +173,9 @@ class BalanceadorCarga
         };
 
         // Factor de monto
-        $montoPendiente = $cliente->cobranzas()
+        $montoPendiente = (float) $cliente->cobranzas()
             ->where('estado', '!=', 'pagado')
-            ->sum('monto') ?? 0;
+            ->sum('monto');
 
         // Factor de vencidos
         $tieneVencidos = $cliente->tieneVencidos() ? 2.0 : 1.0;
@@ -266,9 +266,9 @@ class BalanceadorCarga
 
             foreach ($asignaciones as $asignacion) {
                 $cliente = $asignacion->cliente;
-                $cargaMonto += $cliente->cobranzas()
+                $cargaMonto += (float) $cliente->cobranzas()
                     ->where('estado', '!=', 'pagado')
-                    ->sum('monto') ?? 0;
+                    ->sum('monto');
 
                 $cobranzasCount++;
                 $riesgoCount += $cliente->getRangoEnvejecimientoCategorical() === '90+' ? 1 : 0;

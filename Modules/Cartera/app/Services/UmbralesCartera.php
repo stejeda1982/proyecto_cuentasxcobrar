@@ -70,7 +70,7 @@ class UmbralesCartera
         $valores = self::PREDETERMINADOS;
 
         $guardados = Configuracion::query()
-            ->where('clave', 'like', 'cartera.%')
+            ->whereLike('clave', 'cartera.%')
             ->pluck('valor', 'clave')
             ->all();
 

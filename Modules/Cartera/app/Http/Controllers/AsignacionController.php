@@ -164,9 +164,9 @@ class AsignacionController extends Controller
 
         foreach ($asignaciones as $asignacion) {
             $cliente = $asignacion->cliente;
-            $totalMonto += $cliente->cobranzas()
+            $totalMonto += (float) $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
-                ->sum('monto') ?? 0;
+                ->sum('monto');
             $totalCobranzas += $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
                 ->count();
@@ -187,11 +187,9 @@ class AsignacionController extends Controller
                     'fecha_asignacion' => $a->fecha_asignacion,
                     'tiempo_desde_asignacion' => $a->tiempoDesdeAsignacion(),
                     'motivo' => $a->motivo,
-                    'carga_montos' => round(
-                        $a->cliente->cobranzas()
-                            ->where('estado', '!=', 'pagado')
-                            ->sum('monto') ?? 0, 2
-                    ),
+                    'carga_montos' => round((float) $a->cliente->cobranzas()
+                        ->where('estado', '!=', 'pagado')
+                        ->sum('monto'), 2),
                     'num_cobranzas' => $a->cliente->cobranzas()
                         ->where('estado', '!=', 'pagado')
                         ->count(),

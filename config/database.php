@@ -11,9 +11,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Here you may specify which of the database connections below you wish
-    | to use as your default connection for database operations.
-    |
-    | This is the connection which will be utilized unless another connection
+    | to use as your default connection for database operations. This is
+    | the connection which will be utilized unless another connection
     | is explicitly specified when you execute a query / statement.
     |
     */
@@ -26,8 +25,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Below are all of the database connections defined for your application.
-    | An example configuration is provided for each database system which is
-    | supported by Laravel. You're free to add / remove connections.
+    | An example configuration is provided for each database system which
+    | is supported by Laravel. You're free to add / remove connections.
     |
     */
 
@@ -96,9 +95,18 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => env('DB_SCHEMA', 'public'),
+            // ARQ §7 / DDB: los módulos viven en esquemas PostgreSQL
+            // (public, seguridad). Debe incluir 'public' primero y todos
+            // los esquemas del sistema: además de resolver los nombres
+            // sin calificar, es la lista que usa migrate:fresh para
+            // reconstruir la base (dropAllTables + tipos del search_path).
+            'search_path' => env('DB_SCHEMA_SEARCH_PATH', 'public,seguridad'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
-            'application_name' => env('DB_APPLICATION', 'cxc'),
+            // Identidad de la aplicación en pg_stat_activity (T5.7).
+            'application_name' => env('DB_APPLICATION_NAME', 'cxc-app'),
+            // Zona horaria de la sesión: coherente con APP_TIMEZONE para
+            // que now() y los reportes coincidan con la operación.
+            'timezone' => env('DB_TIMEZONE'),
         ],
 
         'sqlsrv' => [
@@ -123,9 +131,9 @@ return [
     | Migration Repository Table
     |--------------------------------------------------------------------------
     |
-    | This table keeps track of all of the migrations that have already been run for
-    | your application. Using this information, we can determine which of the
-    | migrations on disk haven't actually been run on the database.
+    | This table keeps track of all the migrations that have already run for
+    | your application. Using this information, we can determine which of
+    | the migrations on disk haven't actually been run on the database.
     |
     */
 
@@ -139,7 +147,7 @@ return [
     | Redis Databases
     |--------------------------------------------------------------------------
     |
-    | Redis is an open source, fast, and advanced key-value store. It
+    | Redis is an open source, fast, and advanced key-value store that also
     | provides a richer body of commands than a typical key-value system
     | such as Memcached. You may define your connection settings here.
     |

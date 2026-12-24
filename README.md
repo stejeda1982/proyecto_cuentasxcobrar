@@ -114,7 +114,7 @@ Los nombres se resuelven por driver (trait `UsaTablaPortatil` y helpers de
 migración): `seguridad.usuarios` en PostgreSQL, `seguridad_usuarios` en
 SQLite. Las FK cruzadas (p. ej. `cartera_cobranzas.usuario_id` →
 `seguridad.usuarios`) quedan verificadas por la suite de CI contra el
-servidor real (gate `tests-postgres`).
+servidor real (gate «Tests — Pest (PostgreSQL 16)» del CI).
 
 ## Puesta en marcha (desarrollo)
 
@@ -238,9 +238,9 @@ vendor/bin/pint --test       # Estilo PSR-12
 vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
 vendor/bin/pest              # Suite completa (SQLite en memoria)
 
-# Suite contra el servidor real (igual que el gate tests-postgres de CI):
+# Suite contra el servidor real (igual que el gate «Tests — Pest (PostgreSQL 16)» del CI):
 DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=cxc_test \
-  DB_USERNAME=cxc DB_PASSWORD=secreto DB_SCHEMA=public,seguridad vendor/bin/pest
+  DB_USERNAME=cxc DB_PASSWORD=secreto DB_SCHEMA_SEARCH_PATH=public,seguridad vendor/bin/pest
 ```
 
 Estado verificado: **Pint ✓ (181 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e

@@ -48,10 +48,13 @@ class ConsultaBandeja
 
         if ($buscar !== '') {
             $termino = '%'.$buscar.'%';
+            // whereLike compila a ILIKE en PostgreSQL y a LIKE sensible a
+            // acentos en SQLite: la búsqueda por folio o nombre sigue
+            // insensible a mayúsculas en ambos motores (RF-CAR-03).
             $consulta->where(
                 fn ($interna) => $interna
-                    ->where('folio', 'like', $termino)
-                    ->orWhereHas('cliente', fn ($cliente) => $cliente->where('nombre', 'like', $termino)),
+                    ->whereLike('folio', $termino)
+                    ->orWhereHas('cliente', fn ($cliente) => $cliente->whereLike('nombre', $termino)),
             );
         }
 

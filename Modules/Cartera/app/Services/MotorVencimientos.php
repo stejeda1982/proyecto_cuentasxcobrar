@@ -89,10 +89,10 @@ class MotorVencimientos
             }
 
             // Verificar si monto vencido > 50% límite
-            $totalPendiente = $cliente->cobranzas()
+            $totalPendiente = (float) $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
                 ->where('fecha_vencimiento', '<', now())
-                ->sum('monto') ?? 0;
+                ->sum('monto');
 
             $limite = $cliente->limite_credito ?? 0;
 
@@ -239,9 +239,9 @@ class MotorVencimientos
         foreach ($clientes as $cliente) {
             $rango = $cliente->getRangoEnvejecimientoCategorical();
             $dias = $cliente->getRangoEnvejecimiento();
-            $montoPendiente = $cliente->cobranzas()
+            $montoPendiente = (float) $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
-                ->sum('monto') ?? 0;
+                ->sum('monto');
 
             $totalMonto += $montoPendiente;
 

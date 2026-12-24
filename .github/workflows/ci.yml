@@ -2,9 +2,10 @@ name: CI
 
 # T0.6 — Pipeline de integración continua.
 # Los tres gates del DoD de fase: Pint (estilo), PHPStan (análisis
-# estático, nivel 4) y Pest (tests con SQLite en memoria). El workflow
+# estático, nivel 4) y Pest (tests con SQLite en memoria Y contra
+# PostgreSQL 16 real, el motor de producción del ARQ). El workflow
 # replica localmente: vendor/bin/pint --test && vendor/bin/phpstan
-# analyse && vendor/bin/pest.
+# analyse && vendor/bin/pest && vendor/bin/pest -c phpunit.pgsql.xml.
 
 on:
   push:
@@ -70,3 +71,13 @@ jobs:
         # (imprime la ayuda y aborta). La suite es pequeña (18 tests, :memory:),
         # el paralelismo no aporta.
         run: vendor/bin/pest
+
+      - name: Tests — Pest (PostgreSQL 16)
+        # La misma suite contra el motor de producción: valida esquemas
+        # reales (seguridad.*), ILIKE y transacciones. La contraseña del
+        # servicio postgres se pasa por entorno; phpunit.pgsql.xml no la
+        # trae hardcodeada.
+        run: vendor/bin/pest -c phpunit.pgsql.xml
+        env:
+          DB_PASSWORD: secreto
+

@@ -75,11 +75,9 @@ class CarteraController extends Controller
                 'riesgo' => $envejecimiento['riesgo'],
 
                 // Monto pendiente
-                'monto_pendiente' => round(
-                    $cliente->cobranzas()
-                        ->where('estado', '!=', 'pagado')
-                        ->sum('monto') ?? 0, 2
-                ),
+                'monto_pendiente' => round((float) $cliente->cobranzas()
+                    ->where('estado', '!=', 'pagado')
+                    ->sum('monto'), 2),
 
                 // Acciones rápidas
                 'tiene_vencidos' => $cliente->tieneVencidos(),

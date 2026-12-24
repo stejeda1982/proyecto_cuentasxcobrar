@@ -129,7 +129,7 @@ class CobranzaController extends Controller
             'descripcion' => $validated['descripcion'],
             'estado' => 'pendiente',
             'prioridad' => $validated['prioridad'],
-            'usuario_id' => Auth::id() ?? 1,
+            'usuario_id' => Auth::id(), // autenticado por sanctum/session; FK nullable
         ]);
 
         return response()->json([

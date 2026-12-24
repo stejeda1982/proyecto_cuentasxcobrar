@@ -113,15 +113,17 @@ class CalculadorAging
      */
     protected static function calcularPorcentajeLimite(Cliente $cliente): float
     {
-        $totalPendiente = $cliente->cobranzas()
+        $totalPendiente = (float) $cliente->cobranzas()
             ->where('estado', '!=', 'pagado')
-            ->sum('monto') ?? 0;
+            ->sum('monto');
 
         if ($cliente->limite_credito == 0) {
             return 0;
         }
 
-        return min(round(($totalPendiente / $cliente->limite_credito) * 100, 1), 100);
+        // (float): limite_credito llega como string desde ambos motores
+        // (columna decimal, cast decimal:2); la división exige float.
+        return min(round(($totalPendiente / (float) $cliente->limite_credito) * 100, 1), 100);
     }
 
     /**
@@ -146,9 +148,9 @@ class CalculadorAging
         foreach ($clientes as $cliente) {
             $rango = $cliente->getRangoEnvejecimientoCategorical();
             $dias = $cliente->getRangoEnvejecimiento();
-            $montoCliente = $cliente->cobranzas()
+            $montoCliente = (float) $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
-                ->sum('monto') ?? 0;
+                ->sum('monto');
 
             if (array_key_exists($rango, $resumen)) {
                 $resumen[$rango]['clientes']++;
@@ -205,9 +207,9 @@ class CalculadorAging
             $rango = self::calcularRango($cliente);
             $riesgos[$rango['riesgo']]++;
 
-            $totalMonto += $cliente->cobranzas()
+            $totalMonto += (float) $cliente->cobranzas()
                 ->where('estado', '!=', 'pagado')
-                ->sum('monto') ?? 0;
+                ->sum('monto');
         }
 
         return [

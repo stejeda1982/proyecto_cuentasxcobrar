@@ -254,7 +254,9 @@ class IntegracionController extends Controller
         }
 
         if ($request->has('clave_erp')) {
-            $query->where('clave_erp', 'like', '%'.$request->input('clave_erp').'%');
+            // whereLike → ILIKE en PostgreSQL: búsqueda insensible a
+            // mayúsculas también en el motor de producción (RF-INT-07).
+            $query->whereLike('clave_erp', '%'.$request->string('clave_erp').'%');
         }
 
         $registros = $query->latest('created_at')->paginate(20);

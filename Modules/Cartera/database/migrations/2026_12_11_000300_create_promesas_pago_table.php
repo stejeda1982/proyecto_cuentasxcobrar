@@ -28,9 +28,12 @@ return new class extends Migration
             $table->foreignId('cliente_id')->constrained('cartera_clientes')->onDelete('cascade');
             $table->decimal('monto_prometido', 15, 2);
             $table->string('moneda')->default('MXN');
-            $table->date('fecha_promesa');
-            $table->date('fecha_limite_cumplimiento');
-            $table->date('fecha_cumplimiento_real')->nullable();
+            // timestamp (no date): mismo criterio que cobranzas — la hora del
+            // compromiso importa (alertas por horas de atraso) y PostgreSQL
+            // trunca date; los casts del modelo son datetime.
+            $table->timestamp('fecha_promesa');
+            $table->timestamp('fecha_limite_cumplimiento');
+            $table->timestamp('fecha_cumplimiento_real')->nullable();
             $table->string('estado');              // 'activa', 'cumplida', 'incumplida', 'renegociada'
             $table->string('metodo_pago')->nullable(); // 'transferencia', 'cheque', 'efectivo', 'tarjeta'
             $table->string('referencia')->nullable();

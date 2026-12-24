@@ -61,7 +61,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::table(nombreTablaUmbralesFase2('seguridad', 'configuracion'))
-            ->where('clave', 'like', 'cartera.%')
+            ->whereLike('clave', 'cartera.%')
             ->delete();
     }
 };

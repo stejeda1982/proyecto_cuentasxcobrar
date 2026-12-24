@@ -29,8 +29,12 @@ return new class extends Migration
             $table->string('tipo_movimiento');      // 'cobranza', 'promesa', 'ajuste', 'escritura'
             $table->decimal('monto', 15, 2);
             $table->string('moneda')->default('MXN');
-            $table->date('fecha_vencimiento');
-            $table->date('fecha_movimiento');
+            // timestamp (no date): el dominio registra la hora del movimiento
+            // y los casts del modelo son datetime; con date, PostgreSQL trunca
+            // la hora al escribir now() (SQLite la conserva en texto) y el
+            // aging por cliente se descuadra entre motores.
+            $table->timestamp('fecha_vencimiento');
+            $table->timestamp('fecha_movimiento');
             $table->string('metodo_pago')->nullable(); // 'transferencia', 'cheque', 'efectivo', 'tarjeta'
             $table->string('referencia')->nullable();
             $table->text('descripcion')->nullable();
