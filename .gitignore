@@ -27,7 +27,11 @@ Homestead.yaml
 Thumbs.db
 
 # .env.local con secretos reales (el CI genera su APP_KEY vía GITHUB_ENV;
-# .env.testing SÍ se commitea: su APP_KEY va vacía y el CI la copia a .env)
+# .env.testing SÍ se commitea. Desde la Fase 5 su APP_KEY contiene una
+# clave SOLO de pruebas (necesaria para las pruebas de sesión web locales
+# y inútil fuera de ellas): el CI la sobrescribe con la suya vía entorno.
+# composer.lock se versiona: deploy/Dockerfile lo copia para builds
+# reproducibles).
 /database/*.sqlite
 /database/database.sqlite
 /storage/framework/views/*.php

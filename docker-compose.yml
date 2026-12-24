@@ -81,6 +81,44 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # T5.7 — Scheduler: ejecuta schedule:run cada minuto; dispara la carga
+  # nocturna (01:00), el snapshot (01:45) y el recálculo de aging con
+  # escalada (02:00). Sin este servicio la cartera no se refresca.
+  scheduler:
+    image: cxc-app:latest
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    volumes:
+      - almacenamiento:/var/www/html/storage/app
+    entrypoint: ['/bin/sh', '-c', 'while true; do php /var/www/html/artisan schedule:run; sleep 60; done']
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # T5.7 — Worker de colas: procesa los jobs asíncronos (auditoría,
+  # alertas por correo de la Fase 1). Con QUEUE_CONNECTION=redis puede
+  # sustituirse por `php artisan horizon` (config/horizon.php publicado).
+  worker:
+    image: cxc-app:latest
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    volumes:
+      - almacenamiento:/var/www/html/storage/app
+    entrypoint: ['php', '/var/www/html/artisan', 'queue:work', 'database', '--sleep=3', '--tries=3', '--max-time=3600']
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   datos_pg:
   datos_redis:

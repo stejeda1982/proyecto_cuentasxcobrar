@@ -1,0 +1,28 @@
+{
+    "name": "nwidart/reportes",
+    "description": "Módulo Reportes (Fase 5): aging consolidado, DSO/CEI desde snapshots, exportaciones PDF/XLSX y tablero de operación.",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Reportes\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Reportes\\Tests\\": "tests/"
+        }
+    }
+}

@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Modules\Cartera\Models\Cliente;
 use Modules\Cartera\Models\Cobranza;
 use Modules\Cartera\Models\Factura;
 use Modules\Cartera\Models\PromesaPago;
+use Modules\Cartera\Models\SnapshotCartera;
+use Modules\Seguridad\Models\Rol;
+use Modules\Seguridad\Models\Usuario;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -90,5 +94,43 @@ function agregarPromesa(
         'fecha_promesa' => now(),
         'fecha_limite_cumplimiento' => now()->addDays($diasLimite),
         'estado' => $estado,
+    ]);
+}
+
+/**
+ * Agrega un snapshot de cartera (T1.11, insumo de los indicadores de
+ * la Fase 5) para un cliente en una fecha dada.
+ */
+function agregarSnapshot(
+    Carbon $fecha,
+    Cliente $cliente,
+    string $saldoTotal = '1000.00',
+    string $saldoVencido = '0.00',
+    string $tramo = '0-30',
+    string $nivel = 'N0',
+): SnapshotCartera {
+    return SnapshotCartera::create([
+        'fecha_snapshot' => $fecha->toDateString(),
+        'cliente_id' => $cliente->id,
+        'saldo_total' => $saldoTotal,
+        'saldo_vencido' => $saldoVencido,
+        'tramo_aging' => $tramo,
+        'nivel_cobranza' => $nivel,
+    ]);
+}
+
+/** Crea un usuario local con el rol dado (slug de la matriz del SRS). */
+function crearUsuarioConRol(string $slug, ?string $usuario = null): Usuario
+{
+    $rol = Rol::query()->where('slug', $slug)->firstOrFail();
+
+    return Usuario::create([
+        'usuario' => $usuario ?? ($slug.'.'.random_int(1, 999999)),
+        'nombre' => 'Usuario de prueba',
+        'correo' => ($usuario ?? $slug.uniqid()).'@cxc.local',
+        'password_hash' => 'x',
+        'origen' => 'local',
+        'rol_id' => $rol->id,
+        'activo' => true,
     ]);
 }

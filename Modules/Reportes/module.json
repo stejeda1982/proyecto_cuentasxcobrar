@@ -1,0 +1,11 @@
+{
+    "name": "Reportes",
+    "alias": "reportes",
+    "description": "Fase 5 (T5.1-T5.4, RF-REP-01..05): aging consolidado, indicadores DSO/CEI desde snapshots, exportaciones PDF/XLSX y tablero de operación.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Reportes\\Providers\\ReportesServiceProvider"
+    ],
+    "files": []
+}

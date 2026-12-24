@@ -1,6 +1,6 @@
-# Sistema de Gestión de Cuentas por Cobrar — Fases 0 a 4
+# Sistema de Gestión de Cuentas por Cobrar — Fases 0 a 5
 
-Implementación de las **Fases 0 a 4 del Plan de Desarrollo (PLN v1)**: los cimientos
+Implementación de las **Fases 0 a 5 del Plan de Desarrollo (PLN v1)**: los cimientos
 transversales (T0.1-T0.8: andamiaje Laravel con `laravel-modules`, módulo Seguridad
 con autenticación LDAP + usuarios propios, Gates/Policies, auditoría, pipeline CI,
 logging estructurado y despliegue base), la **Fase 1 completa** (T1.1-T1.14:
@@ -17,7 +17,14 @@ alertas visibles, aprobaciones del supervisor con Policy e indicadores de gesti�
 con CEI parcial) y la **Fase 4 completa** (T4.1-T4.6: asignación manual y masiva
 de clientes a especialistas, reasignación con historial trazado, `CuentaPolicy`
 que aísla a cada especialista en sus cuentas, visibilidad de carga de trabajo por
-especialista para el supervisor y panel de administración de cartera).
+especialista para el supervisor y panel de administración de cartera) y la
+**Fase 5 completa** (T5.1-T5.9: módulo Reportes con aging consolidado, indicadores
+DSO/CEI calculados desde los snapshots diarios y exportaciones PDF/XLSX, tablero
+de operación, pruebas de carga al volumen y a 3× con evidencia, revisión de
+seguridad con correcciones — rate limiting de la API, ruta muerta retirada — y
+endurecimiento: scheduler y worker de colas en el stack, opcache + cachés
+precompiladas, Horizon, observabilidad de requests lentos, runbook, guía de
+usuarios y plan de migración/go-live con hiper-cuidado).
 
 Este repositorio contiene la **documentación** del proyecto (carpeta
 [`docs/`](docs/)) y el **código** de la aplicación en la raíz.
@@ -32,6 +39,11 @@ El pipeline de CI (Pint + PHPStan + Pest en SQLite y PostgreSQL 16) pasa en verd
 | DDB v1 | Esquemas `integracion` y `cartera` (Fase 1) | [`docs/DDB_Modulo_Integracion_PostgreSQL_v1.pdf`](docs/DDB_Modulo_Integracion_PostgreSQL_v1.pdf) |
 | PLN v1 | Tareas de la Fase 0 (tabla 5) y criterios §4.6 | [`docs/PLN_Plan_Desarrollo_Fases_v1.pdf`](docs/PLN_Plan_Desarrollo_Fases_v1.pdf) |
 | UIS v1 | Pantallas LOG-01/DAS-01 y matriz de permisos (tabla 5) | _no incluido en el repositorio_ |
+| PRB v1 | Pruebas de carga al volumen y 3× con evidencia (T5.5) | [`docs/PRB_Pruebas_Carga_v1.md`](docs/PRB_Pruebas_Carga_v1.md) |
+| SEG v1 | Revisión de seguridad, hallazgos y correcciones (T5.6) | [`docs/SEG_Revision_Seguridad_v1.md`](docs/SEG_Revision_Seguridad_v1.md) |
+| RUN v1 | Runbook de operación (T5.8) | [`docs/RUN_Runbook_Operacion_v1.md`](docs/RUN_Runbook_Operacion_v1.md) |
+| CAP v1 | Guía de usuarios y plan de capacitación (T5.8) | [`docs/CAP_Guia_Usuarios_v1.md`](docs/CAP_Guia_Usuarios_v1.md) |
+| GOL v1 | Plan de migración, checklist de go-live e hiper-cuidado (T5.8/T5.9) | [`docs/GOL_Plan_Migracion_GoLive_v1.md`](docs/GOL_Plan_Migracion_GoLive_v1.md) |
 
 ## Estructura
 
@@ -60,7 +72,7 @@ El pipeline de CI (Pint + PHPStan + Pest en SQLite y PostgreSQL 16) pasa en verd
 │   │   ├── app/Services/EjecutorCargaErp.php     # Cargas/reprocesos/consultas
 │   │   ├── app/Console/Commands/CargarCarteraErp.php      # integracion:cargar (T1.4)
 │   │   └── app/Console/Commands/GenerarSnapshotCartera.php # integracion:snapshot (T1.11)
-│   └── Cartera/                 # Fases 2-4: aging, bandeja, cobranza y asignación
+│   ├── Cartera/                 # Fases 2-4: aging, bandeja, cobranza y asignación
 │       ├── app/Services/VersionadorMaestros.php       # T1.12, RF-INT-10
 │       ├── app/Services/GeneradorSnapshotCartera.php  # T1.11, RF-INT-09
 │       ├── app/Services/CalculadorAgingFacturas.php   # T2.1, RF-CAR-01 (buckets externalizados)
@@ -80,10 +92,21 @@ El pipeline de CI (Pint + PHPStan + Pest en SQLite y PostgreSQL 16) pasa en verd
 │       ├── app/Livewire/FichaCliente.php              # T2.4, RF-CAR-04 (ficha + alertas + 403 T4.5)
 │       ├── app/Livewire/PanelAsignacion.php           # T4.1-T4.4 (panel del supervisor)
 │       └── app/Console/Commands/RecalcularAgingCartera.php # cartera:recalcular-aging (T2.2)
-├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-4 (164 tests)
+│   └── Reportes/                # Fase 5 (T5.1-T5.4): reportes, indicadores y tablero
+│       ├── app/Services/ReporteAgingConsolidado.php         # T5.1, RF-REP-01 (aging por cliente/nivel)
+│       ├── app/Services/CalculadorIndicadoresHistoricos.php # T5.2, RF-REP-02/03/06 (DSO y CEI desde snapshots)
+│       ├── app/Services/ExportadorReportes.php              # T5.3, RF-REP-04 (XLSX + PDF)
+│       ├── app/Services/TableroOperacion.php                # T5.4, RF-REP-05 (alertas derivadas del estado)
+│       ├── app/Livewire/…                                   # ReporteAging · PanelIndicadores · TableroOperacion
+│       ├── app/Console/Commands/PruebaCargaReportes.php     # T5.5: reportes:prueba-carga (p95 + throughput)
+│       ├── app/Providers/ReportesServiceProvider.php        # T5.6/T5.7: rate limiter de la API v1
+│       └── app/Http/Controllers/ExportarReporteController.php
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-5 (195 tests)
+├── app/Http/Middleware/         # SeguridadHeaders (T5.6) + RegistraRequestsLentos (T5.7)
+├── config/horizon.php           # T5.7: tablero de colas (con QUEUE_CONNECTION=redis)
 ├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest (SQLite + PostgreSQL)
-├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
-└── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
+├── docker-compose.yml           # T0.8/T5.7: 7 servicios (app, nginx, db, redis, scheduler, worker, backups)
+└── deploy/                      # Dockerfile (opcache + cachés), nginx.conf, respaldo_pg.sh
 ```
 
 ## Base de datos: PostgreSQL
@@ -222,6 +245,46 @@ Los umbrales de aging, niveles, castigo y bandeja viven en `seguridad.configurac
   autorización porque las actualizaciones Livewire no pasan por el middleware
   de la ruta.
 
+### Fase 5 — Reportes, endurecimiento y go-live
+
+```bash
+php artisan reportes:prueba-carga --clientes=800 --facturas-por-cliente=8 \
+    --multiplicador=3 --iteraciones=25 --lote-carga=10000 --volumen-carga=60000
+# T5.5: siembra cartera sintética (idempotente), mide p50/p95 de las consultas
+# críticas y el throughput de UPSERT vs el presupuesto de 30 min. Sale con
+# error si el p95 ≥ 3000 ms (RNF-PER-01). Evidencia: docs/PRB_Pruebas_Carga_v1.md
+```
+
+Pantallas Livewire (middleware `auth` + `rol:`): `reportes/aging` (RF-REP-01:
+aging consolidado por cliente y nivel con exportación XLSX/PDF),
+`reportes/indicadores` (RF-REP-02/03/06: **DSO** y **CEI** calculados desde los
+snapshots diarios `cartera_snapshots_cartera` — sin recurrir al ERP, como
+prevé RF-INT-09 — con serie histórica y comparativo de aging entre fechas) y
+`reportes/tablero` (RF-REP-05: última carga del ERP, cola de errores, snapshot
+del día, agenda de tareas programadas y alertas derivadas del estado real).
+Acceso: supervisor, administración de cartera y auditor; el especialista
+recibe 403 (RF-ASI-05).
+
+Endurecimiento (T5.6/T5.7):
+
+- **Rate limiting de la API v1** — `$middleware->throttleApi()` activado
+  explícitamente (la API se registra por módulos); limiter `api` configurable
+  (`REPORTES_API_RPM`, 240/min por usuario o IP) y probado con 429.
+- **Headers de seguridad** (CSP, nosniff, frame-options, referrer-policy;
+  HSTS en producción) + retiro de la ruta muerta del andamio de Seguridad.
+- **Stack completo de operación** — `docker-compose.yml` incluye ahora los
+  servicios `scheduler` (`schedule:run` cada minuto: carga 01:00, snapshot
+  01:45, aging 02:00) y `worker` (`queue:work database`; con Redis,
+  `php artisan horizon` y su tablero en `/horizon` solo para adm_tecnico).
+- **Imagen productiva** — opcache afinado (`validate_timestamps=0`,
+  20k ficheros) y cachés de config/ruta/vista precompiladas en el build.
+- **Observabilidad** — middleware `RegistraRequestsLentos`: todo request
+  por encima de 3 s queda en el log estructurado (`request_lento`).
+
+Documentación operativa (T5.8/T5.9): runbook, guía de usuarios con plan de
+capacitación y plan de migración/go-live con checklist e hiper-cuidado de
+2 semanas — ver la tabla de documentación.
+
 Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 
 | Usuario | Rol | Menú visible |
@@ -243,8 +306,8 @@ DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=cxc_test \
   DB_USERNAME=cxc DB_PASSWORD=secreto DB_SCHEMA_SEARCH_PATH=public,seguridad vendor/bin/pest
 ```
 
-Estado verificado: **Pint ✓ (181 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
-Integración) · Pest 164/164 (676 aserciones) en SQLite y en PostgreSQL 16**.
+Estado verificado: **Pint ✓ (200 archivos) · PHPStan 0 errores (nivel 4) ·
+Pest 195/195 (780 aserciones) en SQLite y en PostgreSQL 16**.
 
 Los tests cubren los criterios de aceptación §4.6 del PLN verificables sin
 directorio LDAP real (Fase 0) y, desde las fases 1-4, además:
@@ -286,18 +349,46 @@ directorio LDAP real (Fase 0) y, desde las fases 1-4, además:
 - criterio §8.6-3: la asignación masiva distribuye los clientes según la regla
   configurada (saldo o número de cuentas);
 - criterio §8.6-4: el supervisor ve la carga de trabajo — saldo y número de
-  cuentas — de cada especialista.
+  cuentas — de cada especialista;
+- aging consolidado por cliente/nivel excluyendo la cartera no gestionable,
+  con filtros de nivel y búsqueda por nombre (T5.1, RF-REP-01);
+- DSO del día calculado desde facturación y snapshot (`DSO = saldo × 30 /
+  facturado_ventana`) y serie mensual de CEI con apertura desde snapshots
+  (`CEI = 100 × cobrado / (apertura + cobrado)`) (T5.2, RF-REP-02/03);
+- comparativo de aging entre dos snapshots por tramo con variación
+  (T5.2, RF-REP-06);
+- exportaciones PDF (`%PDF-` válido) y XLSX (ZIP válido con hojas Aging/
+  Por nivel/DSO/CEI) desde los mismos servicios que alimentan las páginas
+  (T5.3, RF-REP-04, criterio 6.6.5 análogo);
+- tablero de operación con alertas derivadas: carga en error, errores
+  críticos sin resolver, snapshot atrasado y cola por encima del umbral;
+  al resolver un fallo las alertas altas desaparecen (T5.4, RF-REP-05);
+- autorización del módulo Reportes: supervisor/adm_cartera/auditor OK,
+  especialista 403 (T5.1-T5.4 + RF-ASI-05);
+- headers de seguridad endurecidos con CSP normalizada y sin HSTS fuera de
+  producción (T5.6);
+- rate limiting de la API v1 con 429 al superar `REPORTES_API_RPM` y paso
+  normal dentro del límite (T5.6, RNF-SEG-02);
+- resistencia ante entradas maliciosas en los filtros de búsqueda y del
+  reporte de aging (T5.6);
+- rendimiento: p95 de las consultas críticas < 3 s al volumen de prueba y a
+  3× el volumen, con el comando `reportes:prueba-carga` en verde en ambos
+  motores (T5.5, RNF-PER-01/05).
 
 ## Despliegue (staging)
 
 ```bash
 cp .env.example .env   # configurar DB_PASSWORD y LDAP_*
-docker compose up -d --build
+docker compose up -d --build   # 7 servicios: app, nginx, db, redis, scheduler, worker, backups
 docker compose exec app php artisan migrate --force
 ```
 
 El servicio `backups` ejecuta `pg_dump` diario con verificación de
-integridad (`pg_restore --list`) y retención de 14 días (RNF-DIS-03).
+integridad (`pg_restore --list`) y retención de 14 días (RNF-DIS-03); el
+servicio `scheduler` dispara la carga nocturna, el snapshot y el recálculo
+de aging; el `worker` procesa los jobs asíncronos (T5.7). El procedimiento
+completo de migración a producción y go-live está en
+[`docs/GOL_Plan_Migracion_GoLive_v1.md`](docs/GOL_Plan_Migracion_GoLive_v1.md).
 
 ## LDAP en staging/producción
 
@@ -338,9 +429,13 @@ disponible»).
    disponible (imagen Docker y CI la incluyen). Los tests ejercitan la
    guardia con usuarios locales.
 
-## Próximas fases
+## Cierre del proyecto (fases 0-5)
 
-- **Fase 5** — Reportes (DSO/CEI desde snapshots) y endurecimiento: pruebas de
-  carga, revisión de seguridad y go-live.
-- La Fase 5 (T5.2) reconstruirá los indicadores históricos directamente
-  desde `cartera_snapshots_cartera`, sin recurrir al ERP (RF-INT-09).
+Las seis fases del PLN v1 están implementadas y verificadas en este
+repositorio: **52/52 tareas técnicas** y 164 de 164 puntos de historia.
+Lo que separa al código de estar **operativo en producción** son los pasos
+de puesta en marcha que requieren el entorno real — servidor con TLS,
+credenciales del ERP y del LDAP corporativo, usuarios operativos y la
+capacitación con hiper-cuidado de 2 semanas — y quedan como plan
+ejecutable en [`docs/GOL_Plan_Migracion_GoLive_v1.md`](docs/GOL_Plan_Migracion_GoLive_v1.md),
+con el procedimiento diario en [`docs/RUN_Runbook_Operacion_v1.md`](docs/RUN_Runbook_Operacion_v1.md).

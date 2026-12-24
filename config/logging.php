@@ -153,6 +153,14 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        // T5.6 — Canal de pruebas: descarta los registros (NullHandler)
+        // para que los middleware que escriben en el log (T5.7,
+        // request lentos) no fallen en la suite; .env.testing apunta aquí.
+        'testing' => [
+            'driver' => 'monolog',
+            'handler' => NullHandler::class,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],
