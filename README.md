@@ -21,7 +21,7 @@ especialista para el supervisor y panel de administración de cartera).
 
 Este repositorio contiene la **documentación** del proyecto (carpeta
 [`docs/`](docs/)) y el **código** de la aplicación en la raíz.
-El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main`.
+El pipeline de CI (Pint + PHPStan + Pest en SQLite y PostgreSQL 16) pasa en verde en `main`.
 
 ## Documentación del proyecto
 
@@ -80,22 +80,58 @@ El pipeline de CI (Pint + PHPStan + Pest) pasa en verde en `main`.
 │       ├── app/Livewire/FichaCliente.php              # T2.4, RF-CAR-04 (ficha + alertas + 403 T4.5)
 │       ├── app/Livewire/PanelAsignacion.php           # T4.1-T4.4 (panel del supervisor)
 │       └── app/Console/Commands/RecalcularAgingCartera.php # cartera:recalcular-aging (T2.2)
-├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-4 (165 tests)
-├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest
+├── tests/Feature/               # Suites Pest: Fase 0 + fases 1-4 (164 tests)
+├── .github/workflows/ci.yml     # T0.6: Pint → PHPStan → Pest (SQLite + PostgreSQL)
 ├── docker-compose.yml           # T0.8: Nginx/PHP-FPM/PG16/Redis + respaldos
 └── deploy/                      # Dockerfile, nginx.conf, respaldo_pg.sh
 ```
 
+## Base de datos: PostgreSQL
+
+El servidor de base de datos del sistema es **PostgreSQL 16**. Todos los
+parámetros de conexión se definen en un único fichero — `.env`, a partir de
+la plantilla [`.env.example`](.env.example) — y `config/database.php` (bloque
+`pgsql`) los lee en tiempo de ejecución:
+
+| Parámetro | Variable | Valor por defecto | Descripción |
+|---|---|---|---|
+| Conexión | `DB_CONNECTION` | `pgsql` | Driver activo (`sqlite` para desarrollo sin servidor) |
+| Servidor | `DB_HOST` | `127.0.0.1` | Host del servidor PostgreSQL |
+| Puerto | `DB_PORT` | `5432` | Puerto del servidor PostgreSQL |
+| Base de datos | `DB_DATABASE` | `cxc` | Nombre de la base de datos |
+| Usuario | `DB_USERNAME` | `cxc` | Rol de conexión |
+| Contraseña | `DB_PASSWORD` | — | Credencial del rol (obligatoria en docker-compose) |
+| Esquemas | `DB_SCHEMA` | `public,seguridad` | `search_path`: el primero recibe las tablas nuevas y `migrate:fresh` limpia todos los listados |
+| Codificación | `DB_CHARSET` | `utf8` | Conjunto de caracteres de la conexión |
+| TLS | `DB_SSLMODE` | `prefer` | Modo SSL de libpq (`require`, `verify-full`, …) |
+| Identidad SGBD | `DB_APPLICATION` | `cxc` | `application_name` visible en `pg_stat_activity` |
+
+Organización de esquemas: el módulo **Seguridad** agrupa sus tablas en el
+esquema `seguridad` (roles, usuarios, auditoría, configuración) — creado por
+sus migraciones con `CREATE SCHEMA IF NOT EXISTS` — mientras que **Cartera**
+e **Integración** viven en `public` con prefijo `cartera_`/`integracion_`.
+Los nombres se resuelven por driver (trait `UsaTablaPortatil` y helpers de
+migración): `seguridad.usuarios` en PostgreSQL, `seguridad_usuarios` en
+SQLite. Las FK cruzadas (p. ej. `cartera_cobranzas.usuario_id` →
+`seguridad.usuarios`) quedan verificadas por la suite de CI contra el
+servidor real (gate `tests-postgres`).
+
 ## Puesta en marcha (desarrollo)
 
+Con **PostgreSQL** (recomendado — igual que producción):
+
 ```bash
-composer install
-cp .env.example .env             # DB_CONNECTION=sqlite para desarrollo local
-php artisan key:generate
-php artisan migrate --seed       # Crea roles y usuarios de prueba
+docker compose up -d db redis    # PostgreSQL 16 en 127.0.0.1:5432
+cp .env.example .env             # DB_CONNECTION=pgsql ya configurado
+php artisan key:generate         # defina DB_PASSWORD (la pide docker-compose)
+php artisan migrate --seed       # crea esquemas, tablas, roles y usuarios
 
 php artisan serve                # http://127.0.0.1:8000
 ```
+
+Sin servidor (rápido, **SQLite**): comente el bloque `pgsql` de `.env` y
+descomente `DB_CONNECTION=sqlite` + `DB_DATABASE=database/database.sqlite`;
+luego `php artisan migrate --seed`.
 
 ### Fase 1 — Operación de la integración ERP
 
@@ -201,10 +237,14 @@ Usuarios sembrados (contraseña `CxcFase0!2026`, solo entornos de prueba):
 vendor/bin/pint --test       # Estilo PSR-12
 vendor/bin/phpstan analyse   # Análisis estático (nivel 4)
 vendor/bin/pest              # Suite completa (SQLite en memoria)
+
+# Suite contra el servidor real (igual que el gate tests-postgres de CI):
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=cxc_test \
+  DB_USERNAME=cxc DB_PASSWORD=secreto DB_SCHEMA=public,seguridad vendor/bin/pest
 ```
 
 Estado verificado: **Pint ✓ (181 archivos) · PHPStan 0 errores (app + Seguridad, Cartera e
-Integración) · Pest 165/165 (678 aserciones)**.
+Integración) · Pest 164/164 (676 aserciones) en SQLite y en PostgreSQL 16**.
 
 Los tests cubren los criterios de aceptación §4.6 del PLN verificables sin
 directorio LDAP real (Fase 0) y, desde las fases 1-4, además:
@@ -287,10 +327,12 @@ disponible»).
 2. **PHPStan sin plugin de Laravel.** `phpstan-laravel` aún no publica
    versión estable compatible con Laravel 13; se analiza con PHPStan puro
    nivel 4 y anotaciones `@property` en los modelos Eloquent.
-3. **Entorno de desarrollo sin PostgreSQL.** El sandbox local usa SQLite
-   (migraciones portables: esquema `seguridad.` en PostgreSQL,
-   `seguridad_` en SQLite). El despliegue docker-compose usa PostgreSQL 16
-   conforme al ARQ; el CI provisiona PostgreSQL 16 + Redis como servicios.
+3. **Doble motor en los tests.** El ciclo rápido local usa SQLite en
+   memoria (migraciones portables: esquema `seguridad.` en PostgreSQL,
+   `seguridad_` en SQLite) y el gate `tests-postgres` de CI corre la
+   suite completa contra PostgreSQL 16 — el servidor del despliegue
+   docker-compose conforme al ARQ — incluidas migraciones, semillas y
+   FKs cruzadas entre esquemas.
 4. **ext-ldap ausente en el sandbox.** El adaptador LDAP real está
    implementado y referenciado, pero solo se activa con la extensión
    disponible (imagen Docker y CI la incluyen). Los tests ejercitan la
